@@ -223,6 +223,10 @@ impl Hook {
         let left = || media_formats(CURRENT_USER).into_iter().filter(|e| !default(e, MEDIA) && system::opened_by_windows(e));
         match self {
             Hook::Text if !default(".txt", "RustNote.Document") => Some("Le Bloc-notes ouvre encore les fichiers texte"),
+            // Plus aucune app Windows par défaut, mais Paint ou Clipchamp savent aussi ouvrir ces formats.
+            Hook::Media if left().next().is_some() && left().all(|e| same(&system::default_app(&e), "Unknown")) => {
+                Some("À la première ouverture, choisissez Rustalgia puis « Toujours »")
+            }
             Hook::Media if left().next().is_some() => Some("Windows ouvre encore certaines photos ou vidéos"),
             Hook::Browser if !default("https", "RustiqueURL") => {
                 Some("Un clic : « Définir par défaut », en haut de la page")

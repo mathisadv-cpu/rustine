@@ -33,7 +33,9 @@ En plus, sans rien remplacer : [Multi App](https://github.com/mathisadv-cpu/mult
 
 ## Limites
 
-- Photos et textes : Rustine déclare l'app Rust, puis désinstalle l'app Windows, et Windows passe tout seul à la remplaçante. Une app que vous avez choisie vous-même, comme VLC, garde ses fichiers.
+- Textes : Rustine déclare RustNote, désinstalle le Bloc-notes, et Windows passe tout seul à RustNote.
+- Photos et vidéos : Rustine fait de même avec Rustalgia. Mais si une autre app sait ouvrir le même format (Paint, Clipchamp, ancien Lecteur Windows Media), Windows demande laquelle prendre à la première ouverture : choisissez Rustalgia, puis « Toujours », une fois par format.
+- Une app que vous avez choisie vous-même, comme VLC, garde ses fichiers.
 - Navigateur et Gestionnaire des tâches : Windows et Argus exigent un clic de l'utilisateur. « Terminer » ouvre la bonne page.
 - Le Lecteur multimédia de Windows est désinstallé avec Photos pour que les vidéos passent à Rustalgia. Il lisait aussi la musique, ce que Rustalgia ne fait pas : prévoyez une autre app, comme VLC.
 - « Rétablir » remet l'app Windows depuis la copie gardée par le système. Si elle n'y est plus, Rustine ouvre sa page dans le Microsoft Store. L'app Rust reste installée.
