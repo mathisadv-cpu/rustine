@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rustine : remplacez les apps de Windows par des apps en Rust</title>
+<meta name="description" content="Rustine installe des apps écrites en Rust à la place de celles de Windows : calculatrice, capture d'écran, bloc-notes, explorateur, gestionnaire des tâches. Un seul installateur, gratuit et libre.">
+<meta property="og:title" content="Rustine">
+<meta property="og:description" content="Un nouveau PC, un installateur, et vos apps en Rust remplacent celles de Windows.">
+<meta property="og:image" content="https://mathisadv-cpu.github.io/rustine/rustine.png">
+<link rel="icon" href="icon.png">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#e9edec, #171c1e); --ink: light-dark(#1a2023, #eaeeed); --muted: light-dark(#505e63, #9caaad);
+  --line: light-dark(#c3cccb, #343e41); --rubber: #b23a22; --on: #fff6f2; --black: #1a2023;
+  --pad: clamp(1.25rem, 5vw, 5rem);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 Bahnschrift, "DIN Alternate", "Roboto Condensed", "Segoe UI", sans-serif; }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+h1, h2 { line-height: 1.08; margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(1.8rem, 3.6vw, 2.8rem); margin-bottom: 1.5rem; }
+p { margin: 0; max-width: 60ch; }
+.wrap { max-width: 84rem; margin-inline: auto; padding-inline: var(--pad); }
+
+.hero { background: var(--rubber); color: var(--on); overflow: hidden; }
+.hero .wrap { padding-block: clamp(2.5rem, 8vh, 6rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem clamp(2rem, 6vw, 6rem); align-items: center; }
+h1 { font-size: clamp(4rem, 11vw, 9rem); letter-spacing: -.02em; }
+.hero p { font-size: clamp(1.15rem, 1.8vw, 1.45rem); line-height: 1.4; max-width: 26ch; margin-block: 1rem 2rem; }
+.get { display: inline-block; background: var(--on); color: var(--black); text-decoration: none; font-weight: 600; font-size: 1.2rem; padding: .85rem 1.6rem; border-radius: 6px; }
+.get:hover { background: #fff; }
+.get + small { display: block; margin-top: .8rem; font-size: 1rem; }
+
+/* Le plateau : chaque rustine vient recouvrir son app Windows. */
+.board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem 1rem; }
+.board button { all: unset; cursor: pointer; display: grid; justify-items: center; gap: .5rem; text-align: center; font-size: .98rem; line-height: 1.25; }
+.board button:focus-visible { outline: 3px solid var(--on); outline-offset: 6px; border-radius: 8px; }
+.spot { position: relative; width: 112px; height: 104px; }
+.old { position: absolute; left: 14px; top: 10px; width: 84px; height: 84px; border-radius: 18px; background: #8f2c18; display: grid; place-items: center; }
+.old svg { width: 44px; height: 44px; fill: none; stroke: #f0b9aa; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.new { position: absolute; left: 2px; top: -2px; width: 108px; height: 108px; background: url(logo-patch.svg) center / contain; display: grid; place-items: center; transition: transform .5s cubic-bezier(.3, 1.4, .5, 1), opacity .25s; transition-delay: calc(var(--i) * 70ms); }
+.new img { width: 52px; height: 52px; }
+[aria-pressed=false] .new { transform: translate(46px, -34px) rotate(38deg) scale(.8); opacity: 0; }
+.board .all { align-self: center; border: 1.5px solid var(--on); border-radius: 6px; padding: .6rem 1rem; }
+.board .all:hover { background: #9d311b; }
+
+section { padding-block: clamp(3rem, 9vh, 6rem); }
+figure { margin: 0; }
+figure img { display: block; width: 100%; max-width: 1056px; height: auto; border-radius: 8px; margin-inline: auto; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2rem 4rem; }
+dl { margin: 0; border-top: 1px solid var(--line); }
+dl div { display: grid; grid-template-columns: minmax(9rem, 1fr) 2.4fr; gap: .25rem 1.5rem; padding-block: 1rem; border-bottom: 1px solid var(--line); }
+dt { font-size: 1.15rem; font-weight: 600; }
+dt small { display: block; font-weight: 400; font-size: .95rem; color: var(--muted); }
+dd { margin: 0; }
+footer { border-top: 1px solid var(--line); padding-block: 2rem 3rem; color: var(--muted); }
+footer p { max-width: 80ch; }
+@media (max-width: 860px) {
+  .hero .wrap, .pair { grid-template-columns: minmax(0, 1fr); }
+  dl div { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) { .board { column-gap: .25rem; } .spot { zoom: .85; } }
+@media (prefers-reduced-motion: reduce) { .new { transition: none; } }
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div>
+    <h1>Rustine</h1>
+    <p>Un nouveau PC, un installateur, et vos apps en Rust remplacent celles de Windows.</p>
+    <a class="get" href="https://github.com/mathisadv-cpu/rustine/releases/latest/download/Rustine-Setup.exe">Télécharger pour Windows</a>
+    <small>Windows 10 et 11, 64 bits. Gratuit et <a href="https://github.com/mathisadv-cpu/rustine">open source</a>.</small>
+  </div>
+  <div class="board" id="board"></div>
+</div></header>
+
+<main class="wrap">
+  <section>
+    <figure><img src="rustine.png" width="1056" height="779" alt="La fenêtre de Rustine : la liste des apps, avec l'app Windows que chacune remplace et un bouton pour la poser."></figure>
+  </section>
+
+  <section class="pair" style="padding-top:0">
+    <h2>Ce que Rustine change</h2>
+    <dl>
+      <div><dt>RustCalc<small>Calculatrice</small></dt><dd>Prend la touche Calculatrice du clavier et la commande <code>calc</code>.</dd></div>
+      <div><dt>RustSnap<small>Outil Capture d'écran</small></dt><dd>Répond à Impr écran et à Win+Maj+S.</dd></div>
+      <div><dt>RustNote<small>Bloc-notes</small></dt><dd>Ouvre les fichiers texte et garde « Nouveau &gt; Document texte ».</dd></div>
+      <div><dt>rustyfiles<small>Explorateur de fichiers</small></dt><dd>Ouvre les dossiers, Ce PC, la Corbeille et Win+E.</dd></div>
+      <div><dt>Argus<small>Gestionnaire des tâches</small></dt><dd>Prend sa place une fois l'option activée dans ses paramètres.</dd></div>
+      <div><dt>Rustalgia<small>Photos et lecteur vidéo</small></dt><dd>Ouvre vos photos et vos vidéos.</dd></div>
+      <div><dt>Rustique<small>Microsoft Edge</small></dt><dd>Devient un navigateur que Windows peut utiliser par défaut. Edge reste installé.</dd></div>
+    </dl>
+  </section>
+
+  <section class="pair" style="padding-top:0">
+    <h2>Bon à savoir</h2>
+    <dl>
+      <div><dt>Quatre choix restent les vôtres</dt><dd>Windows ne laisse aucun programme choisir à votre place le navigateur ou l'app des photos et des textes, et Argus demande lui aussi votre accord. Rustine ouvre la bonne page : il reste un clic à faire.</dd></div>
+      <div><dt>Tout se rétablit</dt><dd>« Rétablir » débranche l'app Rust et remet celle de Windows, depuis la copie gardée par le système ou depuis le Microsoft Store.</dd></div>
+      <div><dt>Vos notes sont gardées</dt><dd>Si le Bloc-notes contient des onglets ouverts, Rustine ne le désinstalle pas.</dd></div>
+      <div><dt>Téléchargements vérifiés</dt><dd>Chaque app vient de la page GitHub de son auteur. Rustine compare le fichier à l'empreinte publiée par GitHub avant de le lancer.</dd></div>
+      <div><dt>Alerte SmartScreen</dt><dd>L'installateur n'est pas signé : Windows peut afficher un avertissement au premier lancement. Choisissez « Informations complémentaires », puis « Exécuter quand même ».</dd></div>
+      <div><dt>Mises à jour</dt><dd>Rustine se met à jour seule et signale les nouvelles versions des autres apps.</dd></div>
+    </dl>
+  </section>
+</main>
+
+<footer><div class="wrap"><p>Argus est l'œuvre de <a href="https://github.com/Ray-lea/Argus">Ray-lea</a> et rustyfiles celle de <a href="https://github.com/gelenmedya/rustyfiles">gelenmedya</a>. Interface réalisée avec <a href="https://slint.dev">Slint</a>. Projet personnel, sans lien avec Microsoft.</p></div></footer>
+
+<script>
+const apps = [
+  ["Calculatrice", "RustCalc", "rustcalc.png", '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18.5h.01M12 18.5h.01M15.5 18.5h.01"/>'],
+  ["Capture d'écran", "RustSnap", "rustsnap.png", '<path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.5"/>'],
+  ["Bloc-notes", "RustNote", "rustnote.png", '<path d="M5 4h14v17H5zM9 2v4M15 2v4M8.5 10.5h7M8.5 14h7M8.5 17.5h4"/>'],
+  ["Explorateur", "rustyfiles", "rustyfiles.png", '<path d="M2.5 19V5h7l2 2.5h10V19z"/>'],
+  ["Gestionnaire des tâches", "Argus", "argus.svg", '<path d="M2 12h4l3-8 5 16 3-8h5"/>'],
+  ["Photos", "Rustalgia", "rustalgia.png", '<rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="m3 17 5.5-6 5 5.5 3-3 4.5 4"/><circle cx="16.5" cy="8.5" r="1.3"/>'],
+  ["Edge", "Rustique", "rustique.png", '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c5.5 5.5 5.5 13.5 0 19M12 2.5c-5.5 5.5-5.5 13.5 0 19"/>'],
+];
+const board = document.getElementById("board");
+const name = b => { const [o, n] = apps[b.dataset.i], on = b.getAttribute("aria-pressed") === "true"; b.lastElementChild.textContent = on ? n : o; };
+apps.forEach(([, , icon, path], i) => {
+  const b = document.createElement("button");
+  b.dataset.i = i;
+  b.style.setProperty("--i", i);
+  b.setAttribute("aria-pressed", "false");
+  b.innerHTML = `<span class="spot"><span class="old"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg></span><span class="new"><img src="apps/${icon}" alt=""></span></span><span></span>`;
+  b.onclick = () => { b.style.setProperty("--i", 0); set(b, b.getAttribute("aria-pressed") !== "true"); label(); };
+  board.append(b);
+  name(b);
+});
+const all = Object.assign(document.createElement("button"), { className: "all" });
+board.append(all);
+const tiles = [...board.querySelectorAll("[data-i]")];
+function set(b, on) { b.setAttribute("aria-pressed", on); name(b); }
+function label() { all.textContent = tiles.every(b => b.getAttribute("aria-pressed") === "true") ? "Tout rétablir" : "Tout remplacer"; }
+all.onclick = () => { const on = all.textContent === "Tout remplacer"; tiles.forEach((b, i) => { b.style.setProperty("--i", i); set(b, on); }); label(); };
+label();
+setTimeout(() => all.textContent === "Tout remplacer" && all.click(), 900);
+</script>
+</body>
+</html>

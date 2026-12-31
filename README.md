@@ -1,1 +1,61 @@
+<div align="center">
+
+<img src="docs/icon.png" width="128" alt="Icône de Rustine">
+
 # Rustine
+
+**Remplace les apps de Windows par des apps écrites en Rust, toutes d'un coup ou une par une.**
+
+[![Build](https://github.com/mathisadv-cpu/rustine/actions/workflows/build.yml/badge.svg)](https://github.com/mathisadv-cpu/rustine/actions/workflows/build.yml)
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-b23a22)](LICENSE)
+
+[Télécharger l'installateur](https://github.com/mathisadv-cpu/rustine/releases/latest/download/Rustine-Setup.exe) · [Site](https://mathisadv-cpu.github.io/rustine/)
+
+<img src="docs/rustine.png" width="80%" alt="Fenêtre de Rustine">
+
+</div>
+
+Sur un nouveau PC, lancez `Rustine-Setup.exe` : par défaut, tout est remplacé dès la fin de l'installation. Windows demande une autorisation, pour Argus. L'installateur n'est pas signé, SmartScreen peut donc afficher un avertissement.
+
+## Ce qui est remplacé
+
+| App Windows | App Rust | Ce que Rustine branche | App Windows désinstallée |
+| --- | --- | --- | :---: |
+| Calculatrice | [RustCalc](https://github.com/mathisadv-cpu/rustcalc) | Touche Calculatrice, `calc`, `ms-calculator:` | oui |
+| Outil Capture d'écran | [RustSnap](https://github.com/mathisadv-cpu/RustSnap) | `ms-screenclip:` (RustSnap prend Impr écran et Win+Maj+S) | oui |
+| Bloc-notes | [RustNote](https://github.com/mathisadv-cpu/rustnote) | Fichiers `.txt`, « Nouveau > Document texte » | oui, sauf s'il garde des onglets |
+| Explorateur de fichiers | [rustyfiles](https://github.com/gelenmedya/rustyfiles) | Dossiers, Win+E, Ce PC, Corbeille | non |
+| Gestionnaire des tâches | [Argus](https://github.com/Ray-lea/Argus) | À activer dans Argus | non |
+| Photos et lecteur vidéo | [Rustalgia](https://github.com/mathisadv-cpu/rustalgia) | Photos et vidéos | oui (Photos) |
+| Microsoft Edge | [Rustique](https://github.com/mathisadv-cpu/rustique) | Inscription comme navigateur | non |
+
+En plus, sans rien remplacer : [Multi App](https://github.com/mathisadv-cpu/multi-app), [Rust TikTok](https://github.com/mathisadv-cpu/rust-tiktok), [AniRust](https://github.com/mathisadv-cpu/anirust), [Rustoff](https://github.com/mathisadv-cpu/rustoff), [Diapason](https://github.com/mathisadv-cpu/diapason), [Filon](https://github.com/mathisadv-cpu/filon) et [Trouvaille](https://github.com/mathisadv-cpu/Trouvaille).
+
+## Limites
+
+- Windows réserve à l'utilisateur le choix des apps par défaut (`.txt`, photos, vidéos, navigateur). Quand il reste un choix à faire, le bouton « Terminer » ouvre la bonne page.
+- « Rétablir » remet l'app Windows depuis la copie gardée par le système. Si elle n'y est plus, Rustine ouvre sa page dans le Microsoft Store. L'app Rust reste installée.
+- Désinstaller Rustine ne rétablit rien : utilisez « Rétablir » avant.
+
+## Ligne de commande
+
+```
+rustine --liste
+rustine --remplacer tout
+rustine --remplacer rustcalc,rustnote --garder
+rustine --retablir rustcalc
+```
+
+`--garder` conserve les apps Windows.
+
+## Ajouter une app
+
+Une entrée dans [`src/catalog.rs`](src/catalog.rs), son icône dans `assets/apps` et une ligne dans la liste `icons` de [`ui/app.slint`](ui/app.slint).
+
+## Compiler
+
+Rust et Inno Setup 6, puis `installer\build.ps1` : l'installateur arrive dans `dist`. Un tag `vX.Y.Z` publie une version, après un essai réel sur un Windows jetable ([`installer/essai.ps1`](installer/essai.ps1)).
+
+## Licence
+
+[MIT](LICENSE). Composants tiers : [THIRD-PARTY.md](THIRD-PARTY.md). Interface réalisée avec [Slint](https://slint.dev).

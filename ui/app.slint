@@ -17,8 +17,8 @@ export struct Row {
 }
 
 // L'identité visuelle tient ici : caoutchouc rouge, noir de rustine, gris de chambre à air.
-global Theme {
-    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+export global Theme {
+    in-out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
     out property <color> background: dark ? #171c1e : #e9edec;
     out property <color> hover: dark ? #22292c : #dde3e2;
     out property <color> line: dark ? #2f383b : #cbd3d2;

@@ -260,6 +260,11 @@ fn run(auto: bool) -> Result<(), slint::PlatformError> {
     github::clean();
     let ui = App::new()?;
     ui.set_version(update::CURRENT.into());
+    // Pour vérifier l'autre thème sans changer celui de Windows.
+    #[cfg(debug_assertions)]
+    if let Some(theme) = std::env::var_os("RUSTINE_THEME") {
+        ui.global::<Theme>().set_dark(theme == "sombre");
+    }
     let models = Models { replacements: Default::default(), extras: Default::default() };
     ui.set_replacements(ModelRc::from(models.replacements.clone()));
     ui.set_extras(ModelRc::from(models.extras.clone()));
