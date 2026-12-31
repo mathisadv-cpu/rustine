@@ -3,13 +3,24 @@ param([string]$Apps = 'tout')
 $ErrorActionPreference = 'Stop'
 if (-not $env:GITHUB_ACTIONS) { throw 'Reserve aux machines jetables de GitHub Actions.' }
 $store = @{ rustcalc = 'Microsoft.WindowsCalculator'; rustsnap = 'Microsoft.ScreenSketch'; rustnote = 'Microsoft.WindowsNotepad'; rustalgia = 'Microsoft.Windows.Photos' }
-function Rustine([string]$arguments) {
-    $p = Start-Process $exe $arguments -PassThru -Wait -NoNewWindow -RedirectStandardOutput sortie.txt
-    Get-Content sortie.txt -Encoding UTF8 | Out-Host
+# Attend le programme seul : -Wait attendrait aussi RustSnap, qui reste ouvert en arriere-plan.
+function Lancer([string]$file, [string]$arguments, [int]$seconds, $options = @{}) {
+    $p = Start-Process $file $arguments -PassThru @options
+    $null = $p.Handle
+    $fini = $p.WaitForExit($seconds * 1000)
+    if ($options.RedirectStandardOutput) { Get-Content $options.RedirectStandardOutput -Encoding UTF8 | Out-Host }
+    if (-not $fini) {
+        Get-CimInstance Win32_Process | Where-Object { $_.CreationDate -gt $debut } | Select-Object Name, ProcessId, ParentProcessId, CommandLine | Format-List | Out-Host
+        throw "$file $arguments : pas fini apres $seconds s"
+    }
     $p.ExitCode
 }
-$setup = Start-Process .\Rustine-Setup.exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
-if ($setup.ExitCode) { throw "Installateur : code $($setup.ExitCode)" }
+function Rustine([string]$arguments) {
+    Lancer $exe $arguments 300 @{ NoNewWindow = $true; RedirectStandardOutput = 'sortie.txt' }
+}
+$debut = Get-Date
+$code = Lancer .\Rustine-Setup.exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' 120
+if ($code) { throw "Installateur : code $code" }
 $exe = "$env:LOCALAPPDATA\Programs\Rustine\rustine.exe"
 
 $before = $store.Keys | Where-Object { Get-AppxPackage $store[$_] }

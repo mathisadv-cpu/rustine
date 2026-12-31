@@ -174,7 +174,7 @@ component AppLine {
             Text { text: root.app.name; font-size: 17px; font-weight: 600; color: Theme.ink; overflow: elide; }
             Text {
                 text: (root.app.glyph != "" ? "remplace " : "") + root.app.role;
-                font-size: 13.5px; color: Theme.muted; overflow: elide;
+                font-size: 13.5px; color: Theme.muted; wrap: word-wrap;
             }
             if root.app.progress >= 0: Rectangle {
                 height: 4px;
