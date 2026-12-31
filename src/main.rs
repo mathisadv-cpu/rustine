@@ -146,7 +146,7 @@ fn row(index: usize, app: &'static Entry, state: &State) -> Row {
         tone,
         progress,
         action: action.into(),
-        can_restore: s.in_place() && (removable || app.package.is_some() && !s.original),
+        can_restore: s.in_place() && (removable || !app.packages.is_empty() && !s.original),
         placed: s.in_place(),
     }
 }

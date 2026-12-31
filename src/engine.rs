@@ -38,7 +38,7 @@ pub fn status(app: &App) -> Status {
     Status {
         version: exe.as_deref().and_then(system::file_version).unwrap_or_default(),
         hooked: exe.is_some() && app.hook.is_none_or(|h| h.applied(&path)),
-        original: app.package.is_some_and(system::has_package),
+        original: app.packages.iter().any(|p| system::has_package(p)),
         pending: app.hook.filter(|_| exe.is_some()).and_then(Hook::pending),
         exe,
     }
@@ -82,13 +82,15 @@ fn finish(app: &App, installer: Option<Installer>, remove: bool, report: &dyn Fn
         hook.apply(&exe.display().to_string()).map_err(|e| format!("branchement refusé : {}", e.message()))?;
     }
     let mut note = None;
-    if let Some(family) = app.package.filter(|f| remove && system::has_package(f)) {
+    for family in app.packages.iter().filter(|f| remove && system::has_package(f)) {
         if app.hook == Some(Hook::Text) && system::notepad_has_tabs() {
             note = Some("Bloc-notes conservé : il garde des onglets ouverts".to_owned());
         } else {
             report(Event::Removing);
             // L'app Rust est en place : un refus ici n'annule rien.
-            note = system::remove_package(family).err().map(|e| format!("{} conservé. {e}", app.role));
+            if let Err(e) = system::remove_package(family) {
+                note = Some(format!("{} conservé. {e}", app.role));
+            }
         }
     }
     system::refresh_shell();
@@ -133,7 +135,7 @@ pub fn restore(app: &App) -> Option<String> {
     if let Some(hook) = app.hook {
         hook.remove();
     }
-    let back = app.package.is_none_or(system::restore_package);
+    let back = app.packages.iter().filter(|p| !system::restore_package(p)).count() == 0;
     system::refresh_shell();
     (!back).then(|| "Cliquez sur « Obtenir » dans le Microsoft Store".to_owned())
 }

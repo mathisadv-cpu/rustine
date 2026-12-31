@@ -41,8 +41,8 @@ pub struct App {
     /// Pictogramme de l'app Windows (police Segoe Fluent Icons).
     pub glyph: &'static str,
     pub hook: Option<Hook>,
-    /// App du Store à désinstaller une fois la remplaçante en place.
-    pub package: Option<&'static str>,
+    /// Apps du Store à désinstaller une fois la remplaçante en place.
+    pub packages: &'static [&'static str],
 }
 
 impl App {
@@ -53,7 +53,7 @@ impl App {
 
 const BASE: App = App {
     id: "", name: "", repo: "", asset: ("", ""), setup: Setup::Inno, admin: false, exes: &[], uninstall: "",
-    role: "", glyph: "", hook: None, package: None,
+    role: "", glyph: "", hook: None, packages: &[],
 };
 
 pub const APPS: &[App] = &[
@@ -62,13 +62,13 @@ pub const APPS: &[App] = &[
         exes: &[r"%LOCALAPPDATA%\Programs\RustCalc\rustcalc.exe", r"%LOCALAPPDATA%\Programs\Calcurust\calcurust.exe"],
         uninstall: "{6B0E3C52-8D5B-4E0B-9C1D-2F6A7C1E9A41}_is1",
         role: "Calculatrice", glyph: "\u{E8EF}", hook: Some(Hook::Calculator),
-        package: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe"), ..BASE
+        packages: &["Microsoft.WindowsCalculator_8wekyb3d8bbwe"], ..BASE
     },
     App {
         id: "rustsnap", name: "RustSnap", repo: "mathisadv-cpu/RustSnap", asset: ("RustSnap-Setup", ".exe"),
         exes: &[r"%LOCALAPPDATA%\Programs\RustSnap\RustSnap.exe"], uninstall: "RustSnap",
         role: "Outil Capture d'écran", glyph: "\u{E722}", hook: Some(Hook::Snip),
-        package: Some("Microsoft.ScreenSketch_8wekyb3d8bbwe"), ..BASE
+        packages: &["Microsoft.ScreenSketch_8wekyb3d8bbwe"], ..BASE
     },
     App {
         id: "rustnote", name: "RustNote", repo: "mathisadv-cpu/rustnote", asset: ("rustnote-setup", ".exe"),
@@ -76,7 +76,7 @@ pub const APPS: &[App] = &[
         exes: &[r"%LOCALAPPDATA%\Programs\RustNote\rustnote.exe", r"%ProgramFiles%\RustNote\rustnote.exe"],
         uninstall: "{7C1E5D0A-93B4-4F0E-9A57-2D6B8E41C3F9}_is1",
         role: "Bloc-notes", glyph: "\u{E70B}", hook: Some(Hook::Text),
-        package: Some("Microsoft.WindowsNotepad_8wekyb3d8bbwe"), ..BASE
+        packages: &["Microsoft.WindowsNotepad_8wekyb3d8bbwe"], ..BASE
     },
     App {
         id: "rustyfiles", name: "rustyfiles", repo: "gelenmedya/rustyfiles", asset: ("rustyfiles-win-Setup", ".exe"),
@@ -94,8 +94,8 @@ pub const APPS: &[App] = &[
         id: "rustalgia", name: "Rustalgia", repo: "mathisadv-cpu/rustalgia", asset: ("rustalgia-", "-setup.exe"),
         exes: &[r"%LOCALAPPDATA%\Programs\Rustalgia\rustalgia.exe"],
         uninstall: "{7C1B6E0A-5E0B-4B5C-9C8E-2F9D7A3B61C4}_is1",
-        role: "Photos et lecteur vidéo", glyph: "\u{E91B}", hook: Some(Hook::Media),
-        package: Some("Microsoft.Windows.Photos_8wekyb3d8bbwe"), ..BASE
+        role: "Photos et Lecteur multimédia", glyph: "\u{E91B}", hook: Some(Hook::Media),
+        packages: &["Microsoft.Windows.Photos_8wekyb3d8bbwe", "Microsoft.ZuneMusic_8wekyb3d8bbwe"], ..BASE
     },
     App {
         id: "rustique", name: "Rustique", repo: "mathisadv-cpu/rustique", asset: ("rustique-setup", ".exe"),

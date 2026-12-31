@@ -26,7 +26,7 @@ Sur un nouveau PC, lancez `Rustine-Setup.exe` : par défaut, tout est remplacé 
 | Bloc-notes | [RustNote](https://github.com/mathisadv-cpu/rustnote) | Fichiers `.txt`, « Nouveau > Document texte » | oui, sauf s'il garde des onglets |
 | Explorateur de fichiers | [rustyfiles](https://github.com/gelenmedya/rustyfiles) | Dossiers, Win+E, Ce PC, Corbeille | non |
 | Gestionnaire des tâches | [Argus](https://github.com/Ray-lea/Argus) | À activer dans Argus | non |
-| Photos et lecteur vidéo | [Rustalgia](https://github.com/mathisadv-cpu/rustalgia) | Photos et vidéos | oui (Photos) |
+| Photos et Lecteur multimédia | [Rustalgia](https://github.com/mathisadv-cpu/rustalgia) | Photos et vidéos | oui |
 | Microsoft Edge | [Rustique](https://github.com/mathisadv-cpu/rustique) | Inscription comme navigateur | non |
 
 En plus, sans rien remplacer : [Multi App](https://github.com/mathisadv-cpu/multi-app), [Rust TikTok](https://github.com/mathisadv-cpu/rust-tiktok), [AniRust](https://github.com/mathisadv-cpu/anirust), [Rustoff](https://github.com/mathisadv-cpu/rustoff), [Diapason](https://github.com/mathisadv-cpu/diapason), [Filon](https://github.com/mathisadv-cpu/filon) et [Trouvaille](https://github.com/mathisadv-cpu/Trouvaille).
@@ -35,7 +35,7 @@ En plus, sans rien remplacer : [Multi App](https://github.com/mathisadv-cpu/mult
 
 - Photos et textes : Rustine déclare l'app Rust, puis désinstalle l'app Windows, et Windows passe tout seul à la remplaçante. Une app que vous avez choisie vous-même, comme VLC, garde ses fichiers.
 - Navigateur et Gestionnaire des tâches : Windows et Argus exigent un clic de l'utilisateur. « Terminer » ouvre la bonne page.
-- Le Lecteur multimédia de Windows n'est pas désinstallé, car il lit aussi la musique : il peut garder certaines vidéos.
+- Le Lecteur multimédia de Windows est désinstallé avec Photos pour que les vidéos passent à Rustalgia. Il lisait aussi la musique, ce que Rustalgia ne fait pas : prévoyez une autre app, comme VLC.
 - « Rétablir » remet l'app Windows depuis la copie gardée par le système. Si elle n'y est plus, Rustine ouvre sa page dans le Microsoft Store. L'app Rust reste installée.
 - Désinstaller Rustine ne rétablit rien : utilisez « Rétablir » avant.
 

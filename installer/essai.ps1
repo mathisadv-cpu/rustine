@@ -21,6 +21,7 @@ foreach ($id in $done | Where-Object { $_ -in $before }) {
     if (Get-AppxPackage $store[$id]) { throw "$($store[$id]) est encore installee" }
     "$($store[$id]) : retiree"
 }
+if ('rustalgia' -in $done -and (Get-AppxPackage Microsoft.ZuneMusic)) { throw 'Le Lecteur multimedia est encore installe' }
 $calc = (Get-ItemProperty 'HKCU:\Software\Classes\ms-calculator\shell\open\command').'(default)'
 if ($calc -notmatch 'rustcalc.exe') { throw "ms-calculator mene a $calc" }
 # calc.exe passe par ce protocole : la vraie preuve est la fenetre qui s'ouvre.
@@ -34,7 +35,7 @@ Get-Process rustcalc | Stop-Process
 Add-Type 'using System;using System.Text;using System.Runtime.InteropServices;public class Assoc{[DllImport("shlwapi.dll",CharSet=CharSet.Unicode)]static extern int AssocQueryStringW(int f,int s,string a,string e,StringBuilder b,ref int n);public static string Get(string a){int n=600;var b=new StringBuilder(n);return AssocQueryStringW(0,20,a,null,b,ref n)==0?b.ToString():"";}}'
 foreach ($ext in '.txt', '.jpg', '.png', '.webp', '.heic', '.mp4', '.mov') { "$ext -> $([Assoc]::Get($ext))" }
 if ([Assoc]::Get('.txt') -ne 'RustNote.Document') { throw "Les textes ne s'ouvrent pas avec RustNote" }
-foreach ($ext in '.jpg', '.png') { if ([Assoc]::Get($ext) -ne 'Rustalgia.Media') { throw "$ext ne s'ouvre pas avec Rustalgia" } }
+foreach ($ext in '.jpg', '.png', '.mp4', '.mov') { if ([Assoc]::Get($ext) -ne 'Rustalgia.Media') { throw "$ext ne s'ouvre pas avec Rustalgia" } }
 
 if (Rustine '--retablir rustcalc') { throw 'Retablissement en echec' }
 if (Test-Path 'HKCU:\Software\Classes\ms-calculator') { throw 'ms-calculator est encore branche' }

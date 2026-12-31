@@ -9,7 +9,29 @@ on:
 permissions:
   contents: read
 
+# Un nouvel envoi remplace l'essai en cours, sauf pour une publication.
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
 jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: tests-${{ hashFiles('Cargo.lock') }}
+      - name: Compilation des tests
+        run: cargo test --locked --no-run
+      - name: Tests
+        timeout-minutes: 3
+        run: cargo test --locked
+
   build:
     runs-on: windows-latest
     timeout-minutes: 20
@@ -20,9 +42,7 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: windows-${{ hashFiles('Cargo.lock') }}
-      - name: Tests
-        run: cargo test --locked
+          key: release-${{ hashFiles('Cargo.lock') }}
       - name: Compilation et installateur
         shell: pwsh
         run: |
@@ -55,7 +75,7 @@ jobs:
 
   publication:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: essai
+    needs: [tests, essai]
     runs-on: ubuntu-latest
     permissions:
       contents: write
