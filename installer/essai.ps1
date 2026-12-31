@@ -33,6 +33,22 @@ foreach ($id in $done | Where-Object { $_ -in $before }) {
     "$($store[$id]) : retiree"
 }
 if ('rustalgia' -in $done -and (Get-AppxPackage Microsoft.ZuneMusic)) { throw 'Le Lecteur multimedia est encore installe' }
+# Ce que Windows ouvre vraiment, demande a l'API que l'Explorateur utilise.
+Add-Type 'using System;using System.Text;using System.Runtime.InteropServices;public class Assoc{[DllImport("shlwapi.dll",CharSet=CharSet.Unicode)]static extern int AssocQueryStringW(int f,int s,string a,string e,StringBuilder b,ref int n);public static string Get(string a,int k){int n=600;var b=new StringBuilder(n);return AssocQueryStringW(0,k,a,null,b,ref n)==0?b.ToString():"";}}'
+$formats = @('.txt') + (Get-Item 'HKCU:\Software\Rustalgia\Capabilities\FileAssociations').Property
+$reste = foreach ($ext in $formats) {
+    $id = [Assoc]::Get($ext, 20)
+    if ($id -notin 'RustNote.Document', 'Rustalgia.Media') {
+        $choix = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\$ext\UserChoice" -ErrorAction SilentlyContinue).ProgId
+        $classe = (Get-ItemProperty "HKCU:\Software\Classes\$ext" -ErrorAction SilentlyContinue).'(default)'
+        "$ext : $id, app $([Assoc]::Get($ext, 4)) $([Assoc]::Get($ext, 21)), choix $choix, classe $classe"
+    }
+}
+"Formats encore a Windows : $(@($reste).Count) sur $($formats.Count)"
+$reste
+# Windows Server n'a pas d'app du Store a retirer : ses vieilles apps gardent leurs formats.
+$client = $before.Count -gt 0
+
 $calc = (Get-ItemProperty 'HKCU:\Software\Classes\ms-calculator\shell\open\command').'(default)'
 if ($calc -notmatch 'rustcalc.exe') { throw "ms-calculator mene a $calc" }
 # calc.exe passe par ce protocole : la vraie preuve est la fenetre qui s'ouvre.
@@ -42,11 +58,7 @@ if (-not (Get-Process rustcalc -ErrorAction SilentlyContinue)) { throw "ms-calcu
 'ms-calculator: ouvre RustCalc'
 Get-Process rustcalc | Stop-Process
 
-# Ce que Windows ouvre vraiment, demande a l'API que l'Explorateur utilise.
-Add-Type 'using System;using System.Text;using System.Runtime.InteropServices;public class Assoc{[DllImport("shlwapi.dll",CharSet=CharSet.Unicode)]static extern int AssocQueryStringW(int f,int s,string a,string e,StringBuilder b,ref int n);public static string Get(string a){int n=600;var b=new StringBuilder(n);return AssocQueryStringW(0,20,a,null,b,ref n)==0?b.ToString():"";}}'
-foreach ($ext in '.txt', '.jpg', '.png', '.webp', '.heic', '.mp4', '.mov') { "$ext -> $([Assoc]::Get($ext))" }
-if ([Assoc]::Get('.txt') -ne 'RustNote.Document') { throw "Les textes ne s'ouvrent pas avec RustNote" }
-foreach ($ext in '.jpg', '.png', '.mp4', '.mov') { if ([Assoc]::Get($ext) -ne 'Rustalgia.Media') { throw "$ext ne s'ouvre pas avec Rustalgia" } }
+if ($client -and $reste) { throw 'Des formats restent a Windows' }
 
 if (Rustine '--retablir rustcalc') { throw 'Retablissement en echec' }
 if (Test-Path 'HKCU:\Software\Classes\ms-calculator') { throw 'ms-calculator est encore branche' }

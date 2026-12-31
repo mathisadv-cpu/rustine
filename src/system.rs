@@ -65,8 +65,8 @@ pub fn default_app(what: &str) -> String {
 /// Vrai si le type est encore ouvert par une app de Microsoft, ou par rien. Une app que
 /// l'utilisateur a choisie lui-même (VLC, IrfanView…) n'est pas à remplacer.
 pub fn opened_by_windows(what: &str) -> bool {
-    const LEGACY: [&str; 12] = [
-        "jpegfile", "pjpegfile", "pngfile", "giffile", "icofile", "wdpfile", "svgfile", "ddsfile", "rlefile", "unknown", "paint.picture", "tifimage.document",
+    const LEGACY: [&str; 13] = [
+        "pbrush", "jpegfile", "pjpegfile", "pngfile", "giffile", "icofile", "wdpfile", "svgfile", "ddsfile", "rlefile", "unknown", "paint.picture", "tifimage.document",
     ];
     let id = default_app(what).to_lowercase();
     if id.starts_with("appx") {

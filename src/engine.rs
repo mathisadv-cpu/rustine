@@ -78,9 +78,12 @@ fn finish(app: &App, installer: Option<Installer>, remove: bool, report: &dyn Fn
         system::run(&file.path, app.setup.args())?;
     }
     let exe = system::locate(app).ok_or("l'installateur a fini, mais l'app est introuvable")?;
-    if let Some(hook) = app.hook {
-        hook.apply(&exe.display().to_string()).map_err(|e| format!("branchement refusé : {}", e.message()))?;
-    }
+    let connect = || match app.hook {
+        Some(hook) => hook.apply(&exe.display().to_string()).map_err(|e| format!("branchement refusé : {}", e.message())),
+        None => Ok(()),
+    };
+    // Avant de retirer quoi que ce soit : si le branchement échoue, l'app Windows reste.
+    connect()?;
     let mut note = None;
     for family in app.packages.iter().filter(|f| remove && system::has_package(f)) {
         if app.hook == Some(Hook::Text) && system::notepad_has_tabs() {
@@ -93,6 +96,8 @@ fn finish(app: &App, installer: Option<Installer>, remove: bool, report: &dyn Fn
             }
         }
     }
+    // Windows efface les protocoles et formats d'une app qu'il désinstalle, les nôtres compris.
+    connect()?;
     system::refresh_shell();
     Ok(note)
 }
