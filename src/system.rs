@@ -11,7 +11,7 @@ use windows::{
         System::Threading::{CreateMutexW, GetExitCodeProcess, INFINITE, WaitForSingleObject},
         UI::{
             Shell::{
-                ASSOCF_NONE, ASSOCSTR_PROGID, AssocQueryStringW, SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHCNE_ASSOCCHANGED,
+                ASSOCF_NONE, ASSOCSTR, ASSOCSTR_APPID, ASSOCSTR_PROGID, AssocQueryStringW, SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHCNE_ASSOCCHANGED,
                 SHCNF_IDLIST, SHChangeNotify, SHELLEXECUTEINFOW, ShellExecuteExW, ShellExecuteW,
             },
             WindowsAndMessaging::{FindWindowW, SW_RESTORE, SW_SHOWNORMAL, SetForegroundWindow, ShowWindow},
@@ -59,10 +59,27 @@ pub fn file_version(path: &Path) -> Option<String> {
 
 /// Type (ProgID) que Windows ouvre pour une extension ou un protocole.
 pub fn default_app(what: &str) -> String {
+    association(what, ASSOCSTR_PROGID)
+}
+
+/// Vrai si le type est encore ouvert par une app de Microsoft, ou par rien. Une app que
+/// l'utilisateur a choisie lui-même (VLC, IrfanView…) n'est pas à remplacer.
+pub fn opened_by_windows(what: &str) -> bool {
+    const LEGACY: [&str; 12] = [
+        "jpegfile", "pjpegfile", "pngfile", "giffile", "icofile", "wdpfile", "svgfile", "ddsfile", "rlefile", "unknown", "paint.picture", "tifimage.document",
+    ];
+    let id = default_app(what).to_lowercase();
+    if id.starts_with("appx") {
+        return association(what, ASSOCSTR_APPID).starts_with("Microsoft.");
+    }
+    id.is_empty() || id.starts_with("wmp11.") || id.starts_with("photoviewer.") || LEGACY.contains(&id.as_str())
+}
+
+fn association(what: &str, kind: ASSOCSTR) -> String {
     let mut buf = [0u16; 512];
     let mut len = buf.len() as u32;
     let found = unsafe {
-        AssocQueryStringW(ASSOCF_NONE, ASSOCSTR_PROGID, &HSTRING::from(what), PCWSTR::null(), Some(PWSTR(buf.as_mut_ptr())), &mut len)
+        AssocQueryStringW(ASSOCF_NONE, kind, &HSTRING::from(what), PCWSTR::null(), Some(PWSTR(buf.as_mut_ptr())), &mut len)
     };
     if found.is_err() {
         return String::new();
@@ -102,7 +119,7 @@ pub fn run(path: &Path, args: &str) -> Result<(), String> {
     let (file, args) = (HSTRING::from(path), HSTRING::from(args));
     let mut info = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
-        fMask: SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC,
+        fMask: SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI,
         lpFile: PCWSTR(file.as_ptr()),
         lpParameters: PCWSTR(args.as_ptr()),
         nShow: SW_SHOWNORMAL.0,

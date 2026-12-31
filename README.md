@@ -33,7 +33,9 @@ En plus, sans rien remplacer : [Multi App](https://github.com/mathisadv-cpu/mult
 
 ## Limites
 
-- Windows réserve à l'utilisateur le choix des apps par défaut (`.txt`, photos, vidéos, navigateur). Quand il reste un choix à faire, le bouton « Terminer » ouvre la bonne page.
+- Photos et textes : Rustine déclare l'app Rust, puis désinstalle l'app Windows, et Windows passe tout seul à la remplaçante. Une app que vous avez choisie vous-même, comme VLC, garde ses fichiers.
+- Navigateur et Gestionnaire des tâches : Windows et Argus exigent un clic de l'utilisateur. « Terminer » ouvre la bonne page.
+- Le Lecteur multimédia de Windows n'est pas désinstallé, car il lit aussi la musique : il peut garder certaines vidéos.
 - « Rétablir » remet l'app Windows depuis la copie gardée par le système. Si elle n'y est plus, Rustine ouvre sa page dans le Microsoft Store. L'app Rust reste installée.
 - Désinstaller Rustine ne rétablit rien : utilisez « Rétablir » avant.
 

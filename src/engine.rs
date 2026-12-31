@@ -23,7 +23,12 @@ pub struct Status {
 
 impl Status {
     pub fn in_place(&self) -> bool {
-        self.exe.is_some() && self.hooked
+        self.exe.is_some() && self.hooked && !self.removable()
+    }
+
+    /// Désinstaller l'app Windows suffirait à finir le remplacement, sans passer par les Paramètres.
+    pub fn removable(&self) -> bool {
+        self.original && self.pending.is_some()
     }
 }
 

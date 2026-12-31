@@ -83,6 +83,9 @@ fn describe(app: &Entry, s: &Status, latest: Option<&Release>) -> (String, i32, 
     if !s.hooked {
         return ("Installée, pas encore branchée".into(), 0, "Remplacer");
     }
+    if let Some(step) = s.pending.filter(|_| s.removable()) {
+        return (step.into(), 2, "Remplacer");
+    }
     if let Some(step) = s.pending {
         return (step.into(), 2, "Terminer");
     }
@@ -127,7 +130,7 @@ fn row(index: usize, app: &'static Entry, state: &State) -> Row {
         }
         Some(Event::Failed(e)) => (text, tone, action) = (format!("Échec : {e}"), 3, "Réessayer"),
         Some(Event::Done(_)) | None => {
-            if let Some(note) = state.notes.get(app.id).filter(|_| tone != 2) {
+            if let Some(note) = state.notes.get(app.id).filter(|_| tone != 2 || s.removable()) {
                 text = note.clone();
             }
         }
@@ -290,8 +293,11 @@ fn run(auto: bool) -> Result<(), slint::PlatformError> {
             let Some(app) = catalog::find(&id) else { return };
             let status = state.lock().unwrap().status.get(app.id).cloned().unwrap_or_default();
             let outdated = state.lock().unwrap().latest.get(app.id).is_some_and(|r| github::newer(&r.version, &status.version));
+            // Retirer l'app Windows finit le travail tout seul. Les Paramètres ne servent que si on la garde.
+            let kept = state.lock().unwrap().notes.contains_key(app.id) || !weak.unwrap().get_remove_originals();
+            let by_hand = !status.removable() || kept;
             match (app.hook, status.exe) {
-                (Some(hook), Some(exe)) if status.pending.is_some() && status.hooked && !outdated => {
+                (Some(hook), Some(exe)) if status.pending.is_some() && status.hooked && !outdated && by_hand => {
                     hook.finish(&exe.display().to_string())
                 }
                 _ => start(&weak, &state, vec![app], weak.unwrap().get_remove_originals()),
@@ -425,6 +431,10 @@ mod tests {
         assert_eq!(describe(app, &s, None), ("Choisir".into(), 2, "Terminer"));
         s.pending = None;
         assert_eq!(describe(app, &s, None), ("En place 1.1.0".into(), 1, ""));
+        // L'app Windows est encore là : Rustine peut finir seule.
+        s = Status { original: true, pending: Some("Choisir"), ..s };
+        assert_eq!(describe(app, &s, None).2, "Remplacer");
+        assert!(!s.in_place());
         s.hooked = false;
         assert_eq!(describe(app, &s, None).2, "Remplacer");
     }

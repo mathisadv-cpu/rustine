@@ -19,6 +19,11 @@ pub enum Hook {
 }
 
 const CLASSES: &str = r"Software\Classes";
+/// Formats que l'installateur de Rustalgia déclare à Windows.
+const MEDIA_FORMATS: &str = r"Software\Rustalgia\Capabilities\FileAssociations";
+const MEDIA: &str = "Rustalgia.Media";
+/// Ce que valaient les formats avant Rustine, pour les rendre.
+const BACKUP: &str = r"Software\Rustine\Formats";
 /// Touche « Calculatrice » des claviers.
 const CALC_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\AppKey\18";
 const WIN_E: &str = r"Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}";
@@ -59,6 +64,16 @@ fn protocol_is(root: &Key, scheme: &str, exe: &str) -> bool {
 
 fn same(a: &str, b: &str) -> bool {
     a.eq_ignore_ascii_case(b)
+}
+
+fn media_formats(root: &Key) -> Vec<String> {
+    let names = |k: Key| k.values().map(|v| v.map(|(name, _)| name).collect()).unwrap_or_default();
+    root.open(MEDIA_FORMATS).map(names).unwrap_or_default()
+}
+
+/// Type que ce format ouvre quand l'utilisateur n'a rien choisi, ou que l'app choisie n'existe plus.
+fn fallback(root: &Key, ext: &str) -> String {
+    read(root, &format!(r"{CLASSES}\{ext}"), "")
 }
 
 impl Hook {
@@ -117,8 +132,20 @@ impl Hook {
                 }
                 set(root, r"Software\RegisteredApplications", "Rustique", &caps)
             }
-            // L'installateur de Rustalgia déclare ses formats, Argus gère lui-même son branchement.
-            Hook::Media | Hook::TaskManager => Ok(()),
+            // Windows revient à ce choix dès que l'app Photos n'est plus là.
+            Hook::Media => {
+                for ext in media_formats(root) {
+                    let before = fallback(root, &ext);
+                    if before == MEDIA || !system::opened_by_windows(&ext) {
+                        continue;
+                    }
+                    set(root, BACKUP, &ext, &before)?;
+                    set(root, &format!(r"{CLASSES}\{ext}"), "", MEDIA)?;
+                }
+                Ok(())
+            }
+            // Argus gère lui-même son branchement.
+            Hook::TaskManager => Ok(()),
         }
     }
 
@@ -131,7 +158,8 @@ impl Hook {
                 .iter()
                 .all(|v| same(&read(root, &format!(r"{v}\command"), ""), &format!("\"{exe}\" \"%1\""))),
             Hook::Browser => read(root, r"Software\RegisteredApplications", "Rustique").contains("Rustique"),
-            Hook::Media | Hook::TaskManager => true,
+            Hook::Media => media_formats(root).iter().all(|e| fallback(root, e) == MEDIA || !system::opened_by_windows(e)),
+            Hook::TaskManager => true,
         }
     }
 
@@ -171,19 +199,37 @@ impl Hook {
                     }
                 }
             }
-            Hook::Browser | Hook::Media | Hook::TaskManager => {}
+            Hook::Media => {
+                for ext in media_formats(root) {
+                    if fallback(root, &ext) != MEDIA {
+                        continue;
+                    }
+                    let (path, before) = (format!(r"{CLASSES}\{ext}"), read(root, BACKUP, &ext));
+                    if before.is_empty() {
+                        drop_value(&path, "");
+                    } else {
+                        _ = set(root, &path, "", &before);
+                    }
+                }
+                drop_tree(BACKUP);
+            }
+            Hook::Browser | Hook::TaskManager => {}
         }
     }
 
     /// Le dernier geste que Windows réserve à l'utilisateur, s'il reste à faire.
     pub fn pending(self) -> Option<&'static str> {
         let default = |what: &str, id: &str| same(&system::default_app(what), id);
+        let left = || media_formats(CURRENT_USER).into_iter().filter(|e| !default(e, MEDIA) && system::opened_by_windows(e));
         match self {
-            Hook::Text if !default(".txt", "RustNote.Document") => Some("Choisir RustNote pour les fichiers .txt"),
-            Hook::Media if !default(".jpg", "Rustalgia.Media") || !default(".mp4", "Rustalgia.Media") => {
-                Some("Choisir Rustalgia pour les photos et vidéos")
+            Hook::Text if !default(".txt", "RustNote.Document") => Some("Le Bloc-notes ouvre encore les fichiers texte"),
+            Hook::Media if default(".jpg", MEDIA) && left().next().is_some() => {
+                Some("Photos remplacé. Certaines vidéos s'ouvrent encore avec le Lecteur multimédia")
             }
-            Hook::Browser if !default("https", "RustiqueURL") => Some("Définir Rustique par défaut"),
+            Hook::Media if left().next().is_some() => Some("Photos ouvre encore vos images"),
+            Hook::Browser if !default("https", "RustiqueURL") => {
+                Some("Un clic : « Définir par défaut », en haut de la page")
+            },
             Hook::TaskManager if !read(LOCAL_MACHINE, TASKMGR, "Debugger").to_lowercase().contains("argus") => {
                 Some("Dans Argus : Paramètres, puis « Remplacer le Gestionnaire des tâches »")
             }
@@ -224,6 +270,16 @@ mod tests {
         verb(&root, FOLDER_OPEN, r#""C:\Autre\fm.exe" "%1""#).unwrap();
         Hook::Folders.remove_in(&root);
         assert!(read(&root, &format!(r"{FOLDER_OPEN}\command"), "").contains("Autre"));
+        // Les formats de photos passent à Rustalgia, puis retrouvent leur valeur.
+        for ext in [".rustine-a", ".rustine-b"] {
+            set(&root, MEDIA_FORMATS, ext, MEDIA).unwrap();
+        }
+        set(&root, r"Software\Classes\.rustine-b", "", "avant").unwrap();
+        Hook::Media.apply_in(&root, exe).unwrap();
+        assert!(Hook::Media.applied_in(&root, exe));
+        assert_eq!(fallback(&root, ".rustine-b"), MEDIA);
+        Hook::Media.remove_in(&root);
+        assert_eq!((fallback(&root, ".rustine-a").as_str(), fallback(&root, ".rustine-b").as_str()), ("", "avant"));
         Hook::Browser.apply_in(&root, exe).unwrap();
         assert!(Hook::Browser.applied_in(&root, exe));
         CURRENT_USER.remove_tree(&path).unwrap();
