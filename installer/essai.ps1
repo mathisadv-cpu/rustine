@@ -1,0 +1,38 @@
+﻿# Essai complet sur une machine jetable (GitHub Actions). Ne pas lancer sur son propre PC.
+param([string]$Apps = 'tout')
+$ErrorActionPreference = 'Stop'
+if (-not $env:GITHUB_ACTIONS) { throw 'Reserve aux machines jetables de GitHub Actions.' }
+$store = @{ rustcalc = 'Microsoft.WindowsCalculator'; rustsnap = 'Microsoft.ScreenSketch'; rustnote = 'Microsoft.WindowsNotepad'; rustalgia = 'Microsoft.Windows.Photos' }
+function Rustine([string]$arguments) {
+    $p = Start-Process $exe $arguments -PassThru -Wait -NoNewWindow -RedirectStandardOutput sortie.txt
+    Get-Content sortie.txt -Encoding UTF8 | Out-Host
+    $p.ExitCode
+}
+$setup = Start-Process .\Rustine-Setup.exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
+if ($setup.ExitCode) { throw "Installateur : code $($setup.ExitCode)" }
+$exe = "$env:LOCALAPPDATA\Programs\Rustine\rustine.exe"
+
+$before = $store.Keys | Where-Object { Get-AppxPackage $store[$_] }
+"Apps du Store presentes au depart : $($before -join ', ')"
+if (Rustine "--remplacer $Apps") { throw 'Remplacement en echec' }
+
+$done = if ($Apps -eq 'tout') { 'rustcalc', 'rustsnap', 'rustnote', 'rustyfiles', 'argus', 'rustalgia', 'rustique' } else { $Apps -split ',' }
+foreach ($id in $done | Where-Object { $_ -in $before }) {
+    if (Get-AppxPackage $store[$id]) { throw "$($store[$id]) est encore installee" }
+    "$($store[$id]) : retiree"
+}
+$calc = (Get-ItemProperty 'HKCU:\Software\Classes\ms-calculator\shell\open\command').'(default)'
+if ($calc -notmatch 'rustcalc.exe') { throw "ms-calculator mene a $calc" }
+# calc.exe passe par ce protocole : la vraie preuve est la fenetre qui s'ouvre.
+Start-Process 'ms-calculator:'
+Start-Sleep 3
+if (-not (Get-Process rustcalc -ErrorAction SilentlyContinue)) { throw "ms-calculator: n'ouvre pas RustCalc" }
+'ms-calculator: ouvre RustCalc'
+Get-Process rustcalc | Stop-Process
+
+if (Rustine '--retablir rustcalc') { throw 'Retablissement en echec' }
+if (Test-Path 'HKCU:\Software\Classes\ms-calculator') { throw 'ms-calculator est encore branche' }
+if ('rustcalc' -in $before) {
+    if (Get-AppxPackage $store.rustcalc) { 'Calculatrice de Windows : revenue' } else { 'Calculatrice de Windows : a reprendre dans le Store' }
+}
+'Essai reussi'

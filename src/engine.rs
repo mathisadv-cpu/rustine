@@ -1,0 +1,134 @@
+//! Remplacement d'une ou de toutes les apps : télécharger, installer, brancher, retirer l'ancienne.
+
+use crate::{
+    catalog::App,
+    github::{self, Installer},
+    hooks::Hook,
+    system,
+};
+use std::{path::PathBuf, sync::mpsc, thread};
+
+/// État réel, relu dans Windows à chaque fois : rien n'est supposé.
+#[derive(Clone, Debug, Default)]
+pub struct Status {
+    pub exe: Option<PathBuf>,
+    pub version: String,
+    /// Les branchements que Rustine fait seule sont en place.
+    pub hooked: bool,
+    /// L'app Windows remplacée est encore installée.
+    pub original: bool,
+    /// Dernier geste réservé à l'utilisateur.
+    pub pending: Option<&'static str>,
+}
+
+impl Status {
+    pub fn in_place(&self) -> bool {
+        self.exe.is_some() && self.hooked
+    }
+}
+
+pub fn status(app: &App) -> Status {
+    let exe = system::locate(app);
+    let path = exe.as_ref().map(|e| e.display().to_string()).unwrap_or_default();
+    Status {
+        version: exe.as_deref().and_then(system::file_version).unwrap_or_default(),
+        hooked: exe.is_some() && app.hook.is_none_or(|h| h.applied(&path)),
+        original: app.package.is_some_and(system::has_package),
+        pending: app.hook.filter(|_| exe.is_some()).and_then(Hook::pending),
+        exe,
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Event {
+    Waiting,
+    Downloading(f32),
+    Installing,
+    Removing,
+    /// Terminé, avec une remarque éventuelle.
+    Done(Option<String>),
+    Failed(String),
+}
+
+/// Télécharge l'installateur, ou rien si la version installée est la dernière.
+fn fetch(app: &App, report: &dyn Fn(Event)) -> Result<Option<Installer>, String> {
+    let exe = system::locate(app);
+    let release = match github::latest(app.repo, app.asset) {
+        Ok(r) => r,
+        // Sans réseau, une app déjà installée peut quand même être branchée.
+        Err(_) if exe.is_some() => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    let current = exe.as_deref().and_then(system::file_version).unwrap_or_default();
+    if exe.is_some() && !github::newer(&release.version, &current) {
+        return Ok(None);
+    }
+    report(Event::Downloading(0.0));
+    github::download(&release, |p| report(Event::Downloading(p))).map(Some)
+}
+
+fn finish(app: &App, installer: Option<Installer>, remove: bool, report: &dyn Fn(Event)) -> Result<Option<String>, String> {
+    report(Event::Installing);
+    if let Some(file) = installer {
+        system::run(&file.path, app.setup.args())?;
+    }
+    let exe = system::locate(app).ok_or("l'installateur a fini, mais l'app est introuvable")?;
+    if let Some(hook) = app.hook {
+        hook.apply(&exe.display().to_string()).map_err(|e| format!("branchement refusé : {}", e.message()))?;
+    }
+    let mut note = None;
+    if let Some(family) = app.package.filter(|f| remove && system::has_package(f)) {
+        if app.hook == Some(Hook::Text) && system::notepad_has_tabs() {
+            note = Some("Bloc-notes conservé : il garde des onglets ouverts".to_owned());
+        } else {
+            report(Event::Removing);
+            // L'app Rust est en place : un refus ici n'annule rien.
+            note = system::remove_package(family).err().map(|e| format!("{} conservé. {e}", app.role));
+        }
+    }
+    system::refresh_shell();
+    Ok(note)
+}
+
+/// Télécharge tout en parallèle et installe une app à la fois, celles qui demandent une autorisation d'abord.
+pub fn replace(apps: &[&'static App], remove: bool, report: impl Fn(&'static App, Event) + Send + Sync) {
+    let mut queue = apps.to_vec();
+    queue.sort_by_key(|a| !a.admin);
+    let (tx, rx) = mpsc::channel();
+    let report = &report;
+    thread::scope(|s| {
+        for app in &queue {
+            report(app, Event::Waiting);
+            let (app, tx) = (*app, tx.clone());
+            s.spawn(move || _ = tx.send((app, fetch(app, &|e| report(app, e)))));
+        }
+        drop(tx);
+        let mut ready: Vec<_> = Vec::new();
+        for app in &queue {
+            // Les demandes d'autorisation restent groupées au début ; le reste suit l'ordre des téléchargements.
+            let next = loop {
+                let wanted = |a: &App| if app.admin { a.id == app.id } else { !a.admin };
+                if let Some(i) = ready.iter().position(|(a, _): &(&App, _)| wanted(a)) {
+                    break ready.swap_remove(i);
+                }
+                match rx.recv() {
+                    Ok(r) => ready.push(r),
+                    Err(_) => return,
+                }
+            };
+            let (app, file) = next;
+            let done = file.and_then(|f| finish(app, f, remove, &|e| report(app, e)));
+            report(app, done.map_or_else(Event::Failed, Event::Done));
+        }
+    });
+}
+
+/// Débranche l'app Rust et remet celle de Windows. L'app Rust reste installée.
+pub fn restore(app: &App) -> Option<String> {
+    if let Some(hook) = app.hook {
+        hook.remove();
+    }
+    let back = app.package.is_none_or(system::restore_package);
+    system::refresh_shell();
+    (!back).then(|| "Cliquez sur « Obtenir » dans le Microsoft Store".to_owned())
+}

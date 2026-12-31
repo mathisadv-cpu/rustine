@@ -1,0 +1,354 @@
+import { Palette, ScrollView } from "std-widgets.slint";
+
+export struct Row {
+    id: string,
+    name: string,
+    role: string,
+    glyph: string,
+    icon: int,
+    status: string,
+    // 0 neutre, 1 en place, 2 à terminer, 3 échec
+    tone: int,
+    // Négatif : rien en cours.
+    progress: float,
+    action: string,
+    can-restore: bool,
+    placed: bool,
+}
+
+// L'identité visuelle tient ici : caoutchouc rouge, noir de rustine, gris de chambre à air.
+global Theme {
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    out property <color> background: dark ? #171c1e : #e9edec;
+    out property <color> hover: dark ? #22292c : #dde3e2;
+    out property <color> line: dark ? #2f383b : #cbd3d2;
+    out property <color> tile: dark ? #2b3437 : #ccd4d4;
+    out property <color> tile-ink: dark ? #8b999d : #64737a;
+    out property <color> ink: dark ? #eaeeed : #1a2023;
+    out property <color> muted: dark ? #9caaad : #505e63;
+    out property <color> on-ink: dark ? #171c1e : #f6f8f7;
+    out property <color> ok: dark ? #58bd95 : #0e6b4e;
+    out property <color> warn: dark ? #e8a94a : #8a5200;
+    out property <color> bad: dark ? #ff8468 : #b3261a;
+    // Panneau : le même rouge de jour comme de nuit.
+    out property <color> rubber: #b23a22;
+    out property <color> on-rubber: #fff6f2;
+    out property <string> font: "Bahnschrift";
+}
+
+component Button {
+    in property <string> text;
+    in property <bool> enabled: true;
+    in property <bool> large;
+    in property <bool> quiet;
+    // Posé sur le panneau rouge.
+    in property <bool> on-rubber;
+    in property <string> hint: text;
+    callback clicked;
+    min-height: large ? 52px : 34px;
+    horizontal-stretch: 0;
+    accessible-role: button;
+    accessible-label: hint;
+    accessible-enabled: enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    forward-focus: focus;
+    property <color> fill: quiet ? transparent : on-rubber ? Theme.on-rubber : Theme.ink;
+    property <color> ink: on-rubber ? (quiet ? Theme.on-rubber : #1a2023) : quiet ? Theme.ink : Theme.on-ink;
+    Rectangle {
+        border-radius: 5px;
+        background: touch.has-hover && root.enabled ? (root.quiet ? root.ink.with-alpha(0.12) : root.fill.with-alpha(0.86)) : root.fill;
+        opacity: root.enabled ? 1 : 0.5;
+        border-width: root.quiet ? 1px : 0px;
+        border-color: root.ink.with-alpha(0.35);
+        HorizontalLayout {
+            padding-left: root.large ? 22px : 14px;
+            padding-right: self.padding-left;
+            Text {
+                text: root.text;
+                color: root.ink;
+                font-size: root.large ? 18px : 14px;
+                font-weight: root.quiet ? 400 : 600;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+    if focus.has-focus: Rectangle {
+        x: -3px; y: -3px;
+        width: parent.width + 6px; height: parent.height + 6px;
+        border-radius: 8px;
+        border-width: 2px;
+        border-color: root.on-rubber ? Theme.on-rubber : Theme.ink;
+    }
+    focus := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == Key.Space) { root.clicked(); return accept; }
+            reject
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Check {
+    in property <string> text;
+    in-out property <bool> checked;
+    in property <bool> enabled: true;
+    accessible-role: checkbox;
+    accessible-label: text;
+    accessible-checkable: true;
+    accessible-checked: checked;
+    accessible-action-default => { if (root.enabled) { root.checked = !root.checked; } }
+    forward-focus: focus;
+    opacity: enabled ? 1 : 0.6;
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            alignment: start;
+            padding-top: 1px;
+            Rectangle {
+                width: 18px; height: 18px;
+                border-radius: 4px;
+                border-width: focus.has-focus ? 2px : 1.5px;
+                border-color: Theme.on-rubber;
+                background: root.checked ? Theme.on-rubber : transparent;
+                if root.checked: Text { text: "\u{E73E}"; font-family: "Segoe Fluent Icons"; font-size: 12px; color: Theme.rubber; }
+            }
+        }
+        Text { text: root.text; color: Theme.on-rubber; wrap: word-wrap; font-size: 14px; horizontal-stretch: 1; }
+    }
+    focus := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Space) { root.checked = !root.checked; return accept; }
+            reject
+        }
+    }
+    TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.checked = !root.checked; } }
+}
+
+// La signature : la rustine attend à côté de l'app Windows, puis vient la recouvrir.
+component Patch {
+    in property <Row> app;
+    in property <image> icon;
+    width: 104px;
+    height: 56px;
+    if app.glyph != "": Rectangle {
+        x: 2px; y: 7px;
+        width: 42px; height: 42px;
+        border-radius: 8px;
+        background: Theme.tile;
+        Text { text: root.app.glyph; font-family: "Segoe Fluent Icons"; font-size: 21px; color: Theme.tile-ink; }
+    }
+    Rectangle {
+        x: root.app.glyph != "" && !root.app.placed ? 50px : root.app.glyph != "" ? 12px : 24px;
+        animate x { duration: 420ms; easing: ease-in-out-back; }
+        width: 54px; height: 54px; y: 1px;
+        Image { source: @image-url("../assets/rustine.svg"); width: 100%; height: 100%; }
+        Image { source: root.icon; width: 27px; height: 27px; image-rendering: smooth; }
+    }
+}
+
+component AppLine {
+    in property <Row> app;
+    in property <image> icon;
+    in property <bool> busy;
+    callback act;
+    callback restore;
+    height: 74px;
+    accessible-role: list-item;
+    accessible-label: app.name + ", " + app.role + ". " + app.status;
+    HorizontalLayout {
+        padding-left: 24px;
+        padding-right: 24px;
+        spacing: 16px;
+        VerticalLayout { alignment: center; Patch { app: root.app; icon: root.icon; } }
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+            Text { text: root.app.name; font-size: 17px; font-weight: 600; color: Theme.ink; overflow: elide; }
+            Text {
+                text: (root.app.glyph != "" ? "remplace " : "") + root.app.role;
+                font-size: 13.5px; color: Theme.muted; overflow: elide;
+            }
+            if root.app.progress >= 0: Rectangle {
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.line;
+                Rectangle { x: 0; width: parent.width * root.app.progress; border-radius: 2px; background: Theme.rubber; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            width: 200px;
+            Text {
+                text: root.app.status;
+                font-size: 13px;
+                wrap: word-wrap;
+                horizontal-alignment: right;
+                color: root.app.tone == 1 ? Theme.ok : root.app.tone == 2 ? Theme.warn : root.app.tone == 3 ? Theme.bad : Theme.muted;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            width: 122px;
+            if root.app.action != "": Button {
+                text: root.app.action;
+                hint: root.app.action + " : " + root.app.name;
+                enabled: !root.busy;
+                clicked => { root.act(); }
+            }
+            if root.app.action == "" && root.app.can-restore: Button {
+                text: "Rétablir";
+                hint: "Rétablir l'app Windows à la place de " + root.app.name;
+                quiet: true;
+                enabled: !root.busy;
+                clicked => { root.restore(); }
+            }
+        }
+    }
+    Rectangle { x: 24px; y: parent.height - 1px; height: 1px; width: parent.width - 48px; background: Theme.line; }
+}
+
+export component App inherits Window {
+    title: "Rustine";
+    icon: @image-url("../assets/logo.svg");
+    preferred-width: 1040px;
+    preferred-height: 740px;
+    min-width: 880px;
+    min-height: 560px;
+    background: Theme.background;
+    default-font-family: Theme.font;
+    default-font-size: 14px;
+
+    in property <[Row]> replacements;
+    in property <[Row]> extras;
+    in property <int> placed;
+    in property <int> total;
+    in property <int> prompts;
+    in property <bool> busy;
+    in property <string> message;
+    in property <string> version;
+    in property <string> update;
+    in-out property <bool> remove-originals: true;
+    callback replace-all;
+    callback install-extras;
+    callback act(string);
+    callback restore(string);
+    callback refresh;
+    callback restart;
+    callback website;
+
+    // Même ordre que le catalogue ; un test le vérifie.
+    property <[image]> icons: [
+        @image-url("../assets/apps/rustcalc.png"),
+        @image-url("../assets/apps/rustsnap.png"),
+        @image-url("../assets/apps/rustnote.png"),
+        @image-url("../assets/apps/rustyfiles.png"),
+        @image-url("../assets/apps/argus.svg"),
+        @image-url("../assets/apps/rustalgia.png"),
+        @image-url("../assets/apps/rustique.png"),
+        @image-url("../assets/apps/multiapp.png"),
+        @image-url("../assets/apps/rusttiktok.png"),
+        @image-url("../assets/apps/anirust.png"),
+        @image-url("../assets/apps/rustoff.png"),
+        @image-url("../assets/apps/diapason.png"),
+        @image-url("../assets/apps/filon.png"),
+        @image-url("../assets/apps/trouvaille.png"),
+    ];
+
+    HorizontalLayout {
+        Rectangle {
+            width: 312px;
+            background: Theme.rubber;
+            clip: true;
+            Image {
+                source: @image-url("../assets/logo-clair.svg");
+                width: 330px; height: 330px;
+                x: 96px; y: -92px;
+            }
+            VerticalLayout {
+                padding: 28px;
+                spacing: 14px;
+                Rectangle { height: 216px; }
+                Text { text: "Rustine"; font-size: 46px; font-weight: 700; color: Theme.on-rubber; }
+                Text {
+                    text: "Pose vos apps en Rust par-dessus celles de Windows.";
+                    font-size: 16px; color: Theme.on-rubber; wrap: word-wrap;
+                }
+                Rectangle { height: 6px; }
+                Button {
+                    large: true;
+                    on-rubber: true;
+                    text: root.busy ? "Pose en cours…" : root.placed == root.total ? "Tout est posé" : "Tout remplacer";
+                    enabled: !root.busy && root.placed < root.total;
+                    clicked => { root.replace-all(); }
+                }
+                Text {
+                    text: root.message != "" ? root.message
+                        : root.placed + " sur " + root.total + " en place."
+                        + (root.prompts > 0 ? " Windows demandera " + root.prompts + (root.prompts > 1 ? " autorisations." : " autorisation.") : "");
+                    color: Theme.on-rubber; wrap: word-wrap; font-size: 14px;
+                }
+                Check {
+                    text: "Désinstaller les apps Windows remplacées. « Rétablir » les remet.";
+                    checked <=> root.remove-originals;
+                    enabled: !root.busy;
+                }
+                Rectangle { vertical-stretch: 1; }
+                if root.update != "": Button {
+                    on-rubber: true;
+                    text: "Passer à Rustine " + root.update;
+                    enabled: !root.busy;
+                    clicked => { root.restart(); }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text { text: "Version " + root.version; color: Theme.on-rubber; font-size: 13px; vertical-alignment: center; horizontal-stretch: 1; }
+                    Button { text: "Actualiser"; on-rubber: true; quiet: true; enabled: !root.busy; clicked => { root.refresh(); } }
+                    Button { text: "Site"; on-rubber: true; quiet: true; clicked => { root.website(); } }
+                }
+            }
+        }
+        ScrollView {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                padding-top: 14px;
+                padding-bottom: 24px;
+                HorizontalLayout {
+                    padding-left: 24px;
+                    Text { text: "À la place de Windows"; font-size: 21px; font-weight: 600; color: Theme.ink; height: 46px; vertical-alignment: center; }
+                }
+                for row in root.replacements: AppLine {
+                    app: row;
+                    icon: root.icons[row.icon];
+                    busy: root.busy;
+                    act => { root.act(row.id); }
+                    restore => { root.restore(row.id); }
+                }
+                Rectangle { height: 22px; }
+                HorizontalLayout {
+                    padding-left: 24px; padding-right: 24px;
+                    Text { text: "En plus"; font-size: 21px; font-weight: 600; color: Theme.ink; height: 46px; vertical-alignment: center; horizontal-stretch: 1; }
+                    VerticalLayout {
+                        alignment: center;
+                        Button { text: "Tout installer"; hint: "Installer toutes les apps en plus"; quiet: true; enabled: !root.busy; clicked => { root.install-extras(); } }
+                    }
+                }
+                for row in root.extras: AppLine {
+                    app: row;
+                    icon: root.icons[row.icon];
+                    busy: root.busy;
+                    act => { root.act(row.id); }
+                    restore => { root.restore(row.id); }
+                }
+            }
+        }
+    }
+}

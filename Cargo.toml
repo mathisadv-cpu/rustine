@@ -1,0 +1,32 @@
+[package]
+name = "rustine"
+version = "1.0.0"
+edition = "2024"
+description = "Remplace les applications de Windows par des applications écrites en Rust."
+license = "MIT"
+repository = "https://github.com/mathisadv-cpu/rustine"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11.3"
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility"] }
+ureq = { version = "3.6.0", default-features = false, features = ["native-tls"] }
+windows = { version = "0.101", features = [
+  "ApplicationModel", "Foundation_Collections", "Management_Deployment",
+  "Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_Threading",
+  "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Security", "Win32_System_Registry",
+] }
+windows-registry = "0.101"
+
+[build-dependencies]
+slint-build = "1.19"
+winresource = "0.1"
+
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.release]
+lto = "thin"
+strip = true
+panic = "abort"
