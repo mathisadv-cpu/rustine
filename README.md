@@ -29,6 +29,7 @@ Sur un nouveau PC, lancez `Rustine-Setup.exe` : Rustine s'ouvre, mais n'installe
 | Photos et Lecteur multimédia | [Rustalgia](https://github.com/mathisadv-cpu/rustalgia) | Photos et vidéos | oui |
 | Météo et Widgets | [Rustral](https://github.com/mathisadv-cpu/rustral) | Barre des tâches, démarrage avec Windows | oui |
 | Horloge | [RustAlarme](https://github.com/mathisadv-cpu/rustalarme) | `ms-clock:`, démarrage avec Windows | oui |
+| Recherche Windows | [RustFind](https://github.com/mathisadv-cpu/rustfind) | Rien : RustFind a son propre raccourci, Alt+Espace | non |
 | Microsoft Edge | [Rustique](https://github.com/mathisadv-cpu/rustique) | Inscription comme navigateur | non |
 
 En plus, sans rien remplacer : [Multi App](https://github.com/mathisadv-cpu/multi-app), [Rust TikTok](https://github.com/mathisadv-cpu/rust-tiktok), [AniRust](https://github.com/mathisadv-cpu/anirust), [Rustoff](https://github.com/mathisadv-cpu/rustoff), [Rustavox](https://github.com/mathisadv-cpu/rustavox), [Rusty Assistant](https://github.com/mathisadv-cpu/rusty-assistant), [Diapason](https://github.com/mathisadv-cpu/diapason), [Filon](https://github.com/mathisadv-cpu/filon) et [Trouvaille](https://github.com/mathisadv-cpu/Trouvaille).
@@ -43,6 +44,7 @@ En plus, sans rien remplacer : [Multi App](https://github.com/mathisadv-cpu/mult
 - « Rétablir » remet l'app Windows depuis la copie gardée par le système. Si elle n'y est plus, Rustine ouvre sa page dans le Microsoft Store. L'app Rust reste installée.
 - Désinstaller Rustine ne rétablit rien : utilisez « Rétablir » avant.
 - Horloge : les alarmes de Windows ne sont pas reprises, recréez-les dans RustAlarme avant de la remplacer.
+- Recherche : celle du menu Démarrer reste là. Rustine ne touche pas à l'indexation de Windows ; l'arrêter est une option de RustFind, jamais cochée d'office.
 
 ## Ligne de commande
 

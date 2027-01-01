@@ -62,7 +62,7 @@ jobs:
         include:
           - { os: windows-latest, apps: tout }
           # Windows 11 client, avec les apps du Store. Argus x64 refuse ce processeur ARM.
-          - { os: windows-11-arm, apps: "rustcalc,rustsnap,rustnote,rustalgia,rustral,rustalarme" }
+          - { os: windows-11-arm, apps: "rustcalc,rustsnap,rustnote,rustalgia,rustral,rustalarme,rustfind" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
