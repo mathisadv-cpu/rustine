@@ -28,7 +28,7 @@ pub struct Status {
 
 /// Retirées seulement si l'utilisateur le demande : aucune app Rust ne les remplace.
 const EDITORS: [(&str, &str); 2] =
-    [("Paint", "Microsoft.Paint_8wekyb3d8bbwe"), ("Clipchamp", "Clipchamp.Clipchamp_yxz26nhyzhxt4")];
+    [("Paint", "Microsoft.Paint_8wekyb3d8bbwe"), ("Clipchamp", "Clipchamp.Clipchamp_yxz26nhyzhsrt")];
 const REMOVED: &str = r"Software\Rustine\Retirees";
 
 impl Status {

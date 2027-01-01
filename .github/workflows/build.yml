@@ -71,6 +71,8 @@ jobs:
         with: { name: Rustine-Setup }
       - name: Installer Rustine, remplacer, vérifier, rétablir
         shell: powershell
+        env:
+          RUSTINE_JETON: ${{ github.token }}
         run: ./installer/essai.ps1 -Apps "${{ matrix.apps }}"
 
   publication:

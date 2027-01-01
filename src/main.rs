@@ -218,7 +218,7 @@ fn read_all(state: &Shared) {
 }
 
 /// Relit l'état de Windows, puis demande à GitHub les dernières versions.
-fn refresh(ui: slint::Weak<App>, state: Shared) {
+fn refresh(ui: slint::Weak<App>, state: Shared, force: bool) {
     thread::spawn(move || {
         read_all(&state);
         state.lock().unwrap().checked = true;
@@ -227,7 +227,7 @@ fn refresh(ui: slint::Weak<App>, state: Shared) {
             for app in APPS {
                 let state = &state;
                 s.spawn(move || {
-                    if let Ok(release) = github::latest(app.repo, app.asset) {
+                    if let Ok(release) = github::latest_shown(app.repo, app.asset, force) {
                         state.lock().unwrap().latest.insert(app.id, release);
                     }
                 });
@@ -360,7 +360,7 @@ fn run() -> Result<(), slint::PlatformError> {
         move || {
             state.lock().unwrap().checked = false;
             post(&weak, &state);
-            refresh(weak.clone(), state.clone());
+            refresh(weak.clone(), state.clone(), true);
         }
     });
     ui.on_website(|| system::open(WEBSITE, ""));
@@ -422,7 +422,7 @@ fn run() -> Result<(), slint::PlatformError> {
     });
 
     // Au démarrage, Rustine regarde seulement : rien ne s'installe ni ne se retire sans un clic.
-    refresh(ui.as_weak(), state.clone());
+    refresh(ui.as_weak(), state.clone(), false);
     ui.run()?;
     if let Some(ready) = ready.lock().unwrap().take() {
         let _ = ready.install(false);

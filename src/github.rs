@@ -72,13 +72,36 @@ fn explain(e: ureq::Error) -> String {
 /// Dernière version publiée, avec l'installateur dont le nom commence et finit comme `asset`.
 pub fn latest(repo: &str, asset: (&str, &str)) -> Result<Release, String> {
     let url = format!("https://api.github.com/repos/{repo}/releases/latest");
-    let body = agent()
-        .get(&url)
-        .header("User-Agent", "rustine")
+    let mut request = agent().get(&url).header("User-Agent", "rustine");
+    // Les machines d'essai partagent leur adresse, donc la limite de GitHub.
+    if let Ok(token) = std::env::var("RUSTINE_JETON") {
+        request = request.header("Authorization", format!("Bearer {token}"));
+    }
+    let body = request
         .call()
         .and_then(|mut r| r.body_mut().with_config().limit(8 << 20).read_to_vec())
         .map_err(explain)?;
     choose(repo, asset, serde_json::from_slice(&body).map_err(|_| "réponse de GitHub illisible")?)
+}
+
+/// Comme `latest`, mais garde la réponse 30 minutes : GitHub n'accepte que 60 demandes par heure.
+/// Pour l'affichage seulement. Une installation redemande toujours à GitHub, car un autre
+/// programme pourrait modifier ce fichier.
+pub fn latest_shown(repo: &str, asset: (&str, &str), force: bool) -> Result<Release, String> {
+    let path = data_dir().join("versions").join(format!("{}.json", repo.replace('/', "_")));
+    let kept = || serde_json::from_slice::<Release>(&fs::read(&path).ok()?).ok();
+    let age = fs::metadata(&path).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+    if !force && age.is_some_and(|a| a < Duration::from_secs(1800)) && let Some(release) = kept() {
+        return Ok(release);
+    }
+    match latest(repo, asset) {
+        Ok(release) => {
+            _ = fs::create_dir_all(data_dir().join("versions"));
+            _ = serde_json::to_vec(&release).map(|json| fs::write(&path, json));
+            Ok(release)
+        }
+        Err(e) => kept().ok_or(e),
+    }
 }
 
 fn choose(repo: &str, (start, end): (&str, &str), answer: Answer) -> Result<Release, String> {
