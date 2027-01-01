@@ -122,6 +122,10 @@ fn finish(app: &App, installer: Option<Installer>, remove: bool, report: &dyn Fn
     }
     // Windows efface les protocoles et formats d'une app qu'il désinstalle, les nôtres compris.
     connect()?;
+    if app.background {
+        // Sans effet si l'app tourne déjà.
+        system::open(&exe.display().to_string(), "--background");
+    }
     system::refresh_shell();
     Ok(note)
 }

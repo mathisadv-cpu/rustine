@@ -37,9 +37,10 @@ foreach ($id in $before) { if (-not (Get-AppxPackage $store[$id])) { throw "Ouvr
 if (Get-CimInstance Win32_Process -Filter "ParentProcessId=$($ouverte.Id)") { throw 'Ouvrir Rustine a lance un autre programme' }
 Stop-Process -Id $ouverte.Id
 'Ouvrir Rustine : rien installe, rien retire'
+$indexation = (Get-Service WSearch -ErrorAction SilentlyContinue).StartType
 if (Rustine "--remplacer $Apps --sans-paint") { throw 'Remplacement en echec' }
 
-$done = if ($Apps -eq 'tout') { 'rustcalc', 'rustsnap', 'rustnote', 'rustyfiles', 'argus', 'rustalgia', 'rustral', 'rustalarme', 'rustique' } else { $Apps -split ',' }
+$done = if ($Apps -eq 'tout') { 'rustcalc', 'rustsnap', 'rustnote', 'rustyfiles', 'argus', 'rustalgia', 'rustral', 'rustalarme', 'rustfind', 'rustique' } else { $Apps -split ',' }
 foreach ($id in $done | Where-Object { $_ -in $before }) {
     if (Get-AppxPackage $store[$id]) { throw "$($store[$id]) est encore installee" }
     "$($store[$id]) : retiree"
@@ -55,6 +56,11 @@ if ('rustalarme' -in $done) {
     $horloge = (Get-ItemProperty 'HKCU:\Software\Classes\ms-clock\shell\open\command').'(default)'
     if ($horloge -notmatch 'rustalarme.exe') { throw "ms-clock mene a $horloge" }
     'RustAlarme : en route, ms-clock branche'
+}
+if ('rustfind' -in $done) {
+    if (-not (Get-Process rustfind -ErrorAction SilentlyContinue)) { throw 'RustFind ne tourne pas' }
+    if ((Get-Service WSearch -ErrorAction SilentlyContinue).StartType -ne $indexation) { throw "L'indexation de Windows a change" }
+    'RustFind : en route, indexation de Windows intacte'
 }
 # Ce que Windows ouvre vraiment, demande a l'API que l'Explorateur utilise.
 Add-Type 'using System;using System.Text;using System.Runtime.InteropServices;public class Assoc{[DllImport("shlwapi.dll",CharSet=CharSet.Unicode)]static extern int AssocQueryStringW(int f,int s,string a,string e,StringBuilder b,ref int n);public static string Get(string a,int k){int n=600;var b=new StringBuilder(n);return AssocQueryStringW(0,k,a,null,b,ref n)==0?b.ToString():"";}}'

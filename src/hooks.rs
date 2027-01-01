@@ -158,12 +158,7 @@ fn unmask(root: &Key) {
 
 impl Hook {
     pub fn apply(self, exe: &str) -> Result<()> {
-        self.apply_in(CURRENT_USER, exe)?;
-        if matches!(self, Hook::Weather | Hook::Clock) {
-            // Sans effet si l'app tourne déjà.
-            system::open(exe, "--background");
-        }
-        Ok(())
+        self.apply_in(CURRENT_USER, exe)
     }
 
     /// Vrai si tout ce que Rustine peut brancher seul est branché.

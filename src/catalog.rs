@@ -41,6 +41,8 @@ pub struct App {
     /// Pictogramme de l'app Windows (police Segoe Fluent Icons).
     pub glyph: &'static str,
     pub hook: Option<Hook>,
+    /// L'app travaille fenêtre fermée : Rustine la lance avec `--background` une fois posée.
+    pub background: bool,
     /// Apps du Store à désinstaller une fois la remplaçante en place.
     pub packages: &'static [&'static str],
 }
@@ -53,7 +55,7 @@ impl App {
 
 const BASE: App = App {
     id: "", name: "", repo: "", asset: ("", ""), setup: Setup::Inno, admin: false, exes: &[], uninstall: "",
-    role: "", glyph: "", hook: None, packages: &[],
+    role: "", glyph: "", hook: None, background: false, packages: &[],
 };
 
 pub const APPS: &[App] = &[
@@ -107,15 +109,22 @@ pub const APPS: &[App] = &[
         id: "rustral", name: "Rustral", repo: "mathisadv-cpu/rustral", asset: ("rustral-setup", ".exe"),
         exes: &[r"%LOCALAPPDATA%\Programs\Rustral\rustral.exe"],
         uninstall: "{4B8D2F61-5C0E-4E0A-8F3B-A17C96D2E054}_is1",
-        role: "Météo et Widgets", glyph: "\u{E706}", hook: Some(Hook::Weather),
+        role: "Météo et Widgets", glyph: "\u{E706}", hook: Some(Hook::Weather), background: true,
         packages: &["Microsoft.BingWeather_8wekyb3d8bbwe", "MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy"], ..BASE
     },
     App {
         id: "rustalarme", name: "RustAlarme", repo: "mathisadv-cpu/rustalarme", asset: ("rustalarme-setup", ".exe"),
         exes: &[r"%LOCALAPPDATA%\Programs\RustAlarme\rustalarme.exe"],
         uninstall: "{872143EB-5461-47D5-A408-003BB4FB514A}_is1",
-        role: "Horloge", glyph: "\u{E823}", hook: Some(Hook::Clock),
+        role: "Horloge", glyph: "\u{E823}", hook: Some(Hook::Clock), background: true,
         packages: &["Microsoft.WindowsAlarms_8wekyb3d8bbwe"], ..BASE
+    },
+    // Rien à brancher : RustFind a son propre raccourci. Arrêter l'indexation de Windows reste une option chez lui.
+    App {
+        id: "rustfind", name: "RustFind", repo: "mathisadv-cpu/rustfind", asset: ("rustfind-setup", ".exe"),
+        exes: &[r"%LOCALAPPDATA%\Programs\RustFind\rustfind.exe"],
+        uninstall: "{FD5636A4-16AA-4E04-AE58-35C39866952A}_is1",
+        role: "Recherche Windows", glyph: "\u{E721}", background: true, ..BASE
     },
     App {
         id: "multiapp", name: "Multi App", repo: "mathisadv-cpu/multi-app", asset: ("RustMultiApp_", "_x64-setup.exe"),

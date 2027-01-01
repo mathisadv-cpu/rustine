@@ -459,5 +459,12 @@ mod tests {
         assert!(!s.in_place());
         s.hooked = false;
         assert_eq!(describe(app, &s, None).2, "Remplacer");
+        // Sans branchement à faire, l'app est en place dès qu'elle est installée.
+        let app = catalog::find("rustfind").unwrap();
+        assert!(app.replaces() && app.hook.is_none());
+        assert_eq!(describe(app, &Status::default(), None).2, "Remplacer");
+        s = Status { exe: Some("x".into()), version: "1.0.0".into(), hooked: true, ..Status::default() };
+        assert_eq!(describe(app, &s, None), ("En place 1.0.0".into(), 1, ""));
+        assert!(s.in_place());
     }
 }
