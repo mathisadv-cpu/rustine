@@ -104,6 +104,13 @@ pub const APPS: &[App] = &[
         role: "Microsoft Edge", glyph: "\u{E774}", hook: Some(Hook::Browser), ..BASE
     },
     App {
+        id: "rustral", name: "Rustral", repo: "mathisadv-cpu/rustral", asset: ("rustral-setup", ".exe"),
+        exes: &[r"%LOCALAPPDATA%\Programs\Rustral\rustral.exe"],
+        uninstall: "{4B8D2F61-5C0E-4E0A-8F3B-A17C96D2E054}_is1",
+        role: "Météo et Widgets", glyph: "\u{E706}", hook: Some(Hook::Weather),
+        packages: &["Microsoft.BingWeather_8wekyb3d8bbwe", "MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy"], ..BASE
+    },
+    App {
         id: "multiapp", name: "Multi App", repo: "mathisadv-cpu/multi-app", asset: ("RustMultiApp_", "_x64-setup.exe"),
         setup: Setup::Nsis,
         exes: &[r"%LOCALAPPDATA%\Rust Multi App\multi-app.exe", r"%LOCALAPPDATA%\Multi App\multi-app.exe"], uninstall: "Multi App",
@@ -123,6 +130,11 @@ pub const APPS: &[App] = &[
         id: "rustoff", name: "Rustoff", repo: "mathisadv-cpu/rustoff", asset: ("Rustoff-setup", ".exe"), setup: Setup::InnoUser,
         exes: &[r"%LOCALAPPDATA%\Programs\Rustoff\rustoff.exe", r"%ProgramFiles%\Rustoff\rustoff.exe"],
         uninstall: "{6D0B6C0E-3B0F-4C57-9E0B-5B7C5A2E91D4}_is1", role: "Libère la RAM et la VRAM oubliées", ..BASE
+    },
+    App {
+        id: "rustavox", name: "Rustavox", repo: "mathisadv-cpu/rustavox", asset: ("Rustavox_", "_x64-setup.exe"), setup: Setup::Nsis,
+        exes: &[r"%LOCALAPPDATA%\Rustavox\Rustavox.exe"], uninstall: "Rustavox",
+        role: "Un micro propre pour Discord et les jeux", ..BASE
     },
     App {
         id: "diapason", name: "Diapason", repo: "mathisadv-cpu/diapason", asset: ("Diapason_", "_x64-setup.exe"), setup: Setup::Nsis,

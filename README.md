@@ -27,14 +27,15 @@ Sur un nouveau PC, lancez `Rustine-Setup.exe` : Rustine s'ouvre, mais n'installe
 | Explorateur de fichiers | [rustyfiles](https://github.com/gelenmedya/rustyfiles) | Dossiers, Win+E, Ce PC, Corbeille | non |
 | Gestionnaire des tâches | [Argus](https://github.com/Ray-lea/Argus) | À activer dans Argus | non |
 | Photos et Lecteur multimédia | [Rustalgia](https://github.com/mathisadv-cpu/rustalgia) | Photos et vidéos | oui |
+| Météo et Widgets | [Rustral](https://github.com/mathisadv-cpu/rustral) | Barre des tâches, démarrage avec Windows | oui |
 | Microsoft Edge | [Rustique](https://github.com/mathisadv-cpu/rustique) | Inscription comme navigateur | non |
 
-En plus, sans rien remplacer : [Multi App](https://github.com/mathisadv-cpu/multi-app), [Rust TikTok](https://github.com/mathisadv-cpu/rust-tiktok), [AniRust](https://github.com/mathisadv-cpu/anirust), [Rustoff](https://github.com/mathisadv-cpu/rustoff), [Diapason](https://github.com/mathisadv-cpu/diapason), [Filon](https://github.com/mathisadv-cpu/filon) et [Trouvaille](https://github.com/mathisadv-cpu/Trouvaille).
+En plus, sans rien remplacer : [Multi App](https://github.com/mathisadv-cpu/multi-app), [Rust TikTok](https://github.com/mathisadv-cpu/rust-tiktok), [AniRust](https://github.com/mathisadv-cpu/anirust), [Rustoff](https://github.com/mathisadv-cpu/rustoff), [Rustavox](https://github.com/mathisadv-cpu/rustavox), [Diapason](https://github.com/mathisadv-cpu/diapason), [Filon](https://github.com/mathisadv-cpu/filon) et [Trouvaille](https://github.com/mathisadv-cpu/Trouvaille).
 
 ## Limites
 
 - Textes : Rustine déclare RustNote, désinstalle le Bloc-notes, et Windows passe tout seul à RustNote.
-- Photos et vidéos : Rustine fait de même avec Rustalgia. Mais si une autre app sait ouvrir le même format (Paint, Clipchamp, ancien Lecteur Windows Media), Windows demande laquelle prendre à la première ouverture : choisissez Rustalgia, puis « Toujours », une fois par format.
+- Photos et vidéos : Rustine fait de même avec Rustalgia. Windows pose une question par format dès qu'une autre app sait l'ouvrir ; Rustine écarte donc ces autres types avec la valeur documentée `NoOpenWith`, que « Rétablir » enlève. Les apps restent installées et disponibles dans « Ouvrir avec ». Deux exceptions : Paint et Clipchamp, que Rustine propose de retirer, et les formats qu'un navigateur ouvre aussi, comme `.webp`.
 - Une app que vous avez choisie vous-même, comme VLC, garde ses fichiers.
 - Navigateur et Gestionnaire des tâches : Windows et Argus exigent un clic de l'utilisateur. « Terminer » ouvre la bonne page.
 - Le Lecteur multimédia de Windows est désinstallé avec Photos pour que les vidéos passent à Rustalgia. Il lisait aussi la musique, ce que Rustalgia ne fait pas : prévoyez une autre app, comme VLC.
@@ -50,7 +51,7 @@ rustine --remplacer rustcalc,rustnote --garder
 rustine --retablir rustcalc
 ```
 
-`--garder` conserve les apps Windows.
+`--garder` conserve les apps Windows. `--sans-paint` retire aussi Paint et Clipchamp.
 
 ## Ajouter une app
 

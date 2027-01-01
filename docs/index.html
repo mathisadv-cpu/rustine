@@ -90,6 +90,7 @@ footer p { max-width: 80ch; }
       <div><dt>rustyfiles<small>Explorateur de fichiers</small></dt><dd>Ouvre les dossiers, Ce PC, la Corbeille et Win+E.</dd></div>
       <div><dt>Argus<small>Gestionnaire des tâches</small></dt><dd>Prend sa place une fois l'option activée dans ses paramètres.</dd></div>
       <div><dt>Rustalgia<small>Photos et Lecteur multimédia</small></dt><dd>Ouvre vos photos et vos vidéos. Le Lecteur multimédia lisait aussi la musique : prévoyez une autre app pour elle, comme VLC.</dd></div>
+      <div><dt>Rustral<small>Météo et Widgets</small></dt><dd>Affiche la météo dans la barre des tâches et sur le bureau. Il vous demande votre ville la première fois.</dd></div>
       <div><dt>Rustique<small>Microsoft Edge</small></dt><dd>Devient un navigateur que Windows peut utiliser par défaut. Edge reste installé.</dd></div>
     </dl>
   </section>
@@ -98,7 +99,7 @@ footer p { max-width: 80ch; }
     <h2>Bon à savoir</h2>
     <dl>
       <div><dt>Rien sans votre clic</dt><dd>L'installateur pose seulement Rustine. Vous choisissez ensuite : tout remplacer d'un coup, ou une app à la fois.</dd></div>
-      <div><dt>Quelques clics restent les vôtres</dt><dd>Windows ne laisse aucun programme choisir le navigateur par défaut à votre place, et Argus demande lui aussi votre accord. Rustine ouvre la bonne page. Pour les photos et les vidéos, Windows peut demander une fois par format quelle app utiliser : choisissez Rustalgia, puis « Toujours ».</dd></div>
+      <div><dt>Quelques clics restent les vôtres</dt><dd>Windows ne laisse aucun programme choisir le navigateur par défaut à votre place, et Argus demande lui aussi votre accord. Rustine ouvre la bonne page. Photos et vidéos passent seules à Rustalgia. Si Paint ou Clipchamp sont installés, Windows demande une fois par format laquelle choisir : Rustine propose de les retirer.</dd></div>
       <div><dt>Tout se rétablit</dt><dd>« Rétablir » débranche l'app Rust et remet celle de Windows, depuis la copie gardée par le système ou depuis le Microsoft Store.</dd></div>
       <div><dt>Vos notes sont gardées</dt><dd>Si le Bloc-notes contient des onglets ouverts, Rustine ne le désinstalle pas.</dd></div>
       <div><dt>Téléchargements vérifiés</dt><dd>Chaque app vient de la page GitHub de son auteur. Rustine compare le fichier à l'empreinte publiée par GitHub avant de le lancer.</dd></div>
@@ -118,6 +119,7 @@ const apps = [
   ["Explorateur", "rustyfiles", "rustyfiles.png", '<path d="M2.5 19V5h7l2 2.5h10V19z"/>'],
   ["Gestionnaire des tâches", "Argus", "argus.svg", '<path d="M2 12h4l3-8 5 16 3-8h5"/>'],
   ["Photos", "Rustalgia", "rustalgia.png", '<rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="m3 17 5.5-6 5 5.5 3-3 4.5 4"/><circle cx="16.5" cy="8.5" r="1.3"/>'],
+  ["Météo", "Rustral", "rustral.png", '<circle cx="8.5" cy="8.5" r="3.5"/><path d="M8.5 1.5v1M1.5 8.5h1M3.5 3.5l.8.8M13.5 3.5l-.8.8M8 20h9.5a4 4 0 0 0 .6-7.9A5.5 5.5 0 0 0 7.6 13.2 3.5 3.5 0 0 0 8 20z"/>'],
   ["Edge", "Rustique", "rustique.png", '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c5.5 5.5 5.5 13.5 0 19M12 2.5c-5.5 5.5-5.5 13.5 0 19"/>'],
 ];
 const board = document.getElementById("board");

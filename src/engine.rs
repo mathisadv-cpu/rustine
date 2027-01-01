@@ -7,6 +7,7 @@ use crate::{
     system,
 };
 use std::{path::PathBuf, sync::mpsc, thread};
+use windows_registry::CURRENT_USER;
 
 /// État réel, relu dans Windows à chaque fois : rien n'est supposé.
 #[derive(Clone, Debug, Default)]
@@ -19,7 +20,16 @@ pub struct Status {
     pub original: bool,
     /// Dernier geste réservé à l'utilisateur.
     pub pending: Option<&'static str>,
+    /// Formats pour lesquels Windows demandera une fois quelle app prendre.
+    pub asked: Vec<String>,
+    /// Apps Windows que Rustine ne remplace pas, mais qui causent cette question.
+    pub editors: Vec<&'static str>,
 }
+
+/// Retirées seulement si l'utilisateur le demande : aucune app Rust ne les remplace.
+const EDITORS: [(&str, &str); 2] =
+    [("Paint", "Microsoft.Paint_8wekyb3d8bbwe"), ("Clipchamp", "Clipchamp.Clipchamp_yxz26nhyzhxt4")];
+const REMOVED: &str = r"Software\Rustine\Retirees";
 
 impl Status {
     pub fn in_place(&self) -> bool {
@@ -35,13 +45,27 @@ impl Status {
 pub fn status(app: &App) -> Status {
     let exe = system::locate(app);
     let path = exe.as_ref().map(|e| e.display().to_string()).unwrap_or_default();
+    let asked = app.hook.filter(|_| exe.is_some()).map(Hook::asked).unwrap_or_default();
+    let editors = EDITORS.iter().filter(|(_, p)| !asked.is_empty() && system::has_package(p)).map(|(name, _)| *name).collect();
     Status {
         version: exe.as_deref().and_then(system::file_version).unwrap_or_default(),
         hooked: exe.is_some() && app.hook.is_none_or(|h| h.applied(&path)),
         original: app.packages.iter().any(|p| system::has_package(p)),
         pending: app.hook.filter(|_| exe.is_some()).and_then(Hook::pending),
         exe,
+        asked,
+        editors,
     }
+}
+
+/// Désinstalle Paint et Clipchamp, pour que Windows n'hésite plus entre eux et Rustalgia.
+pub fn remove_editors() -> Result<(), String> {
+    for (_, family) in EDITORS.iter().filter(|(_, p)| system::has_package(p)) {
+        system::remove_package(family)?;
+        _ = CURRENT_USER.create(REMOVED).and_then(|k| k.set_string(family, ""));
+    }
+    system::refresh_shell();
+    Ok(())
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -140,7 +164,12 @@ pub fn restore(app: &App) -> Option<String> {
     if let Some(hook) = app.hook {
         hook.remove();
     }
-    let back = app.packages.iter().filter(|p| !system::restore_package(p)).count() == 0;
+    let mut packages = app.packages.to_vec();
+    if app.hook == Some(Hook::Media) {
+        packages.extend(EDITORS.iter().map(|(_, p)| *p).filter(|p| CURRENT_USER.open(REMOVED).is_ok_and(|k| k.get_value(p).is_ok())));
+        _ = CURRENT_USER.remove_tree(REMOVED);
+    }
+    let back = packages.iter().filter(|p| !system::restore_package(p)).count() == 0;
     system::refresh_shell();
     (!back).then(|| "Cliquez sur « Obtenir » dans le Microsoft Store".to_owned())
 }

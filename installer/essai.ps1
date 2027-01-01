@@ -2,7 +2,7 @@
 param([string]$Apps = 'tout')
 $ErrorActionPreference = 'Stop'
 if (-not $env:GITHUB_ACTIONS) { throw 'Reserve aux machines jetables de GitHub Actions.' }
-$store = @{ rustcalc = 'Microsoft.WindowsCalculator'; rustsnap = 'Microsoft.ScreenSketch'; rustnote = 'Microsoft.WindowsNotepad'; rustalgia = 'Microsoft.Windows.Photos' }
+$store = @{ rustcalc = 'Microsoft.WindowsCalculator'; rustsnap = 'Microsoft.ScreenSketch'; rustnote = 'Microsoft.WindowsNotepad'; rustalgia = 'Microsoft.Windows.Photos'; rustral = 'Microsoft.BingWeather' }
 # Attend le programme seul : -Wait attendrait aussi RustSnap, qui reste ouvert en arriere-plan.
 function Lancer([string]$file, [string]$arguments, [int]$seconds, $options = @{}) {
     $p = Start-Process $file $arguments -PassThru @options
@@ -37,14 +37,19 @@ foreach ($id in $before) { if (-not (Get-AppxPackage $store[$id])) { throw "Ouvr
 if (Get-CimInstance Win32_Process -Filter "ParentProcessId=$($ouverte.Id)") { throw 'Ouvrir Rustine a lance un autre programme' }
 Stop-Process -Id $ouverte.Id
 'Ouvrir Rustine : rien installe, rien retire'
-if (Rustine "--remplacer $Apps") { throw 'Remplacement en echec' }
+if (Rustine "--remplacer $Apps --sans-paint") { throw 'Remplacement en echec' }
 
-$done = if ($Apps -eq 'tout') { 'rustcalc', 'rustsnap', 'rustnote', 'rustyfiles', 'argus', 'rustalgia', 'rustique' } else { $Apps -split ',' }
+$done = if ($Apps -eq 'tout') { 'rustcalc', 'rustsnap', 'rustnote', 'rustyfiles', 'argus', 'rustalgia', 'rustral', 'rustique' } else { $Apps -split ',' }
 foreach ($id in $done | Where-Object { $_ -in $before }) {
     if (Get-AppxPackage $store[$id]) { throw "$($store[$id]) est encore installee" }
     "$($store[$id]) : retiree"
 }
 if ('rustalgia' -in $done -and (Get-AppxPackage Microsoft.ZuneMusic)) { throw 'Le Lecteur multimedia est encore installe' }
+if ('rustral' -in $done) {
+    if (Get-AppxPackage MicrosoftWindows.Client.WebExperience) { throw 'Les Widgets sont encore installes' }
+    if (-not (Get-Process rustral -ErrorAction SilentlyContinue)) { throw 'Rustral ne tourne pas' }
+    'Rustral : en route, Widgets et Meteo retires'
+}
 # Ce que Windows ouvre vraiment, demande a l'API que l'Explorateur utilise.
 Add-Type 'using System;using System.Text;using System.Runtime.InteropServices;public class Assoc{[DllImport("shlwapi.dll",CharSet=CharSet.Unicode)]static extern int AssocQueryStringW(int f,int s,string a,string e,StringBuilder b,ref int n);public static string Get(string a,int k){int n=600;var b=new StringBuilder(n);return AssocQueryStringW(0,k,a,null,b,ref n)==0?b.ToString():"";}}'
 $formats = @('.txt') + (Get-Item 'HKCU:\Software\Rustalgia\Capabilities\FileAssociations').Property
@@ -54,8 +59,8 @@ $reste = foreach ($ext in $formats) {
     if ($id -notin 'RustNote.Document', 'Rustalgia.Media') {
         $choix = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\$ext\UserChoice" -ErrorAction SilentlyContinue).ProgId
         $classe = (Get-ItemProperty "HKCU:\Software\Classes\$ext" -ErrorAction SilentlyContinue).'(default)'
-        # Admis : Windows demande quelle app prendre, et Rustalgia est bien declaree. Jamais pour le texte.
-        if ($ext -eq '.txt' -or $id -ne 'Unknown' -or $classe -ne 'Rustalgia.Media') { $refuses += $ext }
+        # Admis : .webp, que les navigateurs ouvrent aussi, si Windows demande quelle app prendre.
+        if ($ext -ne '.webp' -or $id -ne 'Unknown' -or $classe -ne 'Rustalgia.Media') { $refuses += $ext }
         "$ext : $id, app $([Assoc]::Get($ext, 4)) $([Assoc]::Get($ext, 21)), choix $choix, classe $classe"
     }
 }
@@ -75,6 +80,14 @@ Get-Process rustcalc | Stop-Process
 
 if ($client -and $refuses) { throw "Formats encore ouverts par une app Windows ou mal declares : $($refuses -join ' ')" }
 
+if (Rustine '--retablir rustalgia') { throw 'Retablissement de Rustalgia en echec' }
+foreach ($id in 'pngfile', 'jpegfile', 'WMP11.AssocFile.MP4') {
+    if ($null -ne (Get-ItemProperty "HKCU:\Software\Classes\$id" -ErrorAction SilentlyContinue).NoOpenWith) { throw "$id est encore ecarte" }
+}
+if ($client) {
+    foreach ($p in 'Microsoft.Windows.Photos', 'Microsoft.Paint') { if (-not (Get-AppxPackage $p)) { throw "$p n'est pas revenue" } }
+    'Photos et Paint : revenues'
+}
 if (Rustine '--retablir rustcalc') { throw 'Retablissement en echec' }
 # Windows peut recreer cette cle pour sa Calculatrice : seul un lien vers RustCalc est une erreur.
 $cle = 'HKCU:\Software\Classes\ms-calculator'

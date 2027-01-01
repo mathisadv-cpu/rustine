@@ -29,7 +29,7 @@ fn main() {
     let has = |a: &str| args.iter().any(|x| x == a);
     let after = |a: &str| args.iter().skip_while(|x| *x != a).nth(1).map(String::as_str);
     if has("--liste") || has("--remplacer") || has("--retablir") {
-        std::process::exit(command_line(after("--remplacer"), after("--retablir"), !has("--garder")));
+        std::process::exit(command_line(after("--remplacer"), after("--retablir"), !has("--garder"), has("--sans-paint")));
     }
     if !system::claim_instance() {
         return;
@@ -40,8 +40,8 @@ fn main() {
     }
 }
 
-/// `--liste`, `--remplacer tout|id,id [--garder]`, `--retablir id`
-fn command_line(replace: Option<&str>, restore: Option<&str>, remove: bool) -> i32 {
+/// `--liste`, `--remplacer tout|id,id [--garder] [--sans-paint]`, `--retablir id`
+fn command_line(replace: Option<&str>, restore: Option<&str>, remove: bool, editors: bool) -> i32 {
     system::attach_console();
     if let Some(app) = restore.and_then(catalog::find) {
         println!("{} : {}", app.role, engine::restore(app).unwrap_or("rétabli".into()));
@@ -63,6 +63,10 @@ fn command_line(replace: Option<&str>, restore: Option<&str>, remove: bool) -> i
             _ => {}
         });
         failed = apps.is_empty() || *errors.lock().unwrap() > 0;
+        if editors && let Err(e) = engine::remove_editors() {
+            println!("Paint et Clipchamp : {e}");
+            failed = true;
+        }
     }
     println!();
     for app in APPS {
@@ -88,6 +92,11 @@ fn describe(app: &Entry, s: &Status, latest: Option<&Release>) -> (String, i32, 
     }
     if let Some(step) = s.pending {
         return (step.into(), 2, "Terminer");
+    }
+    if !s.asked.is_empty() {
+        let n = s.asked.len();
+        let which = if n > 3 { format!("{n} formats") } else { s.asked.join(", ") };
+        return (format!("En place. Windows demandera une fois pour {which}"), 2, "");
     }
     if s.original {
         return (format!("En place, {} aussi", app.role), 1, "");
@@ -180,6 +189,7 @@ fn show(ui: &App, state: &State) {
     let wanted: Vec<_> = APPS.iter().filter(|a| a.replaces()).collect();
     let missing: Vec<_> = wanted.iter().filter(|a| !state.status.get(a.id).is_some_and(Status::in_place)).collect();
     ui.set_total(wanted.len() as i32);
+    ui.set_editors(state.status.values().flat_map(|s| s.editors.clone()).collect::<Vec<_>>().join(" et ").into());
     ui.set_placed((wanted.len() - missing.len()) as i32);
     let installs = |a: &&&&Entry| a.admin && state.status.get(a.id).is_none_or(|s| s.exe.is_none());
     ui.set_prompts(missing.iter().filter(installs).count() as i32);
@@ -296,7 +306,7 @@ fn run() -> Result<(), slint::PlatformError> {
             let kept = state.lock().unwrap().notes.contains_key(app.id) || !weak.unwrap().get_remove_originals();
             let by_hand = !status.removable() || kept;
             match (app.hook, status.exe) {
-                (Some(hook), Some(exe)) if status.pending.is_some() && status.hooked && !outdated && by_hand => {
+                (Some(hook), Some(exe)) if hook != Hook::Weather && status.pending.is_some() && status.hooked && !outdated && by_hand => {
                     hook.finish(&exe.display().to_string())
                 }
                 _ => start(&weak, &state, vec![app], weak.unwrap().get_remove_originals()),
@@ -319,6 +329,25 @@ fn run() -> Result<(), slint::PlatformError> {
                 s.status.insert(app.id, status);
                 if let Some(note) = note {
                     s.notes.insert(app.id, note);
+                }
+                s.busy = false;
+                drop(s);
+                post(&weak, &state);
+            });
+        }
+    });
+    ui.on_remove_editors({
+        let (weak, state) = (ui.as_weak(), state.clone());
+        move || {
+            state.lock().unwrap().busy = true;
+            post(&weak, &state);
+            let (weak, state) = (weak.clone(), state.clone());
+            thread::spawn(move || {
+                let result = engine::remove_editors();
+                read_all(&state);
+                let mut s = state.lock().unwrap();
+                if let Err(e) = result {
+                    s.notes.insert("rustalgia", e);
                 }
                 s.busy = false;
                 drop(s);
@@ -420,7 +449,7 @@ mod tests {
         let app = catalog::find("rustnote").unwrap();
         let mut s = Status::default();
         assert_eq!(describe(app, &s, None).2, "Remplacer");
-        s = Status { exe: Some("x".into()), version: "1.1.0".into(), hooked: true, original: false, pending: Some("Choisir") };
+        s = Status { exe: Some("x".into()), version: "1.1.0".into(), hooked: true, original: false, pending: Some("Choisir"), ..s };
         assert_eq!(describe(app, &s, None), ("Choisir".into(), 2, "Terminer"));
         s.pending = None;
         assert_eq!(describe(app, &s, None), ("En place 1.1.0".into(), 1, ""));

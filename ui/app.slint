@@ -235,12 +235,15 @@ export component App inherits Window {
     in property <string> message;
     in property <string> version;
     in property <string> update;
+    // « Paint et Clipchamp » quand ils font hésiter Windows, sinon vide.
+    in property <string> editors;
     in-out property <bool> remove-originals: true;
     callback replace-all;
     callback install-extras;
     callback act(string);
     callback restore(string);
     callback refresh;
+    callback remove-editors;
     callback restart;
     callback website;
 
@@ -253,10 +256,12 @@ export component App inherits Window {
         @image-url("../assets/apps/argus.svg"),
         @image-url("../assets/apps/rustalgia.png"),
         @image-url("../assets/apps/rustique.png"),
+        @image-url("../assets/apps/rustral.png"),
         @image-url("../assets/apps/multiapp.png"),
         @image-url("../assets/apps/rusttiktok.png"),
         @image-url("../assets/apps/anirust.png"),
         @image-url("../assets/apps/rustoff.png"),
+        @image-url("../assets/apps/rustavox.png"),
         @image-url("../assets/apps/diapason.png"),
         @image-url("../assets/apps/filon.png"),
         @image-url("../assets/apps/trouvaille.png"),
@@ -300,6 +305,17 @@ export component App inherits Window {
                     text: "Désinstaller les apps Windows remplacées, dont le Lecteur multimédia, qui lit aussi la musique. « Rétablir » les remet.";
                     checked <=> root.remove-originals;
                     enabled: !root.busy;
+                }
+                if root.editors != "": Text {
+                    text: "Windows hésite entre Rustalgia et " + root.editors + " : il demandera une fois par format, sauf si vous ne gardez que Rustalgia.";
+                    color: Theme.on-rubber; wrap: word-wrap; font-size: 14px;
+                }
+                if root.editors != "": Button {
+                    on-rubber: true;
+                    quiet: true;
+                    text: "Retirer " + root.editors;
+                    enabled: !root.busy;
+                    clicked => { root.remove-editors(); }
                 }
                 Rectangle { vertical-stretch: 1; }
                 if root.update != "": Button {
