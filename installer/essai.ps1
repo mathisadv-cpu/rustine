@@ -64,8 +64,20 @@ Get-Process rustcalc | Stop-Process
 if ($client -and $refuses) { throw "Formats encore ouverts par une app Windows ou mal declares : $($refuses -join ' ')" }
 
 if (Rustine '--retablir rustcalc') { throw 'Retablissement en echec' }
-if (Test-Path 'HKCU:\Software\Classes\ms-calculator') { throw 'ms-calculator est encore branche' }
+# Windows peut recreer cette cle pour sa Calculatrice : seul un lien vers RustCalc est une erreur.
+$cle = 'HKCU:\Software\Classes\ms-calculator'
+if (Test-Path $cle) { 'ms-calculator apres retablissement :'; Get-Item $cle; Get-ChildItem $cle -Recurse }
+$calc = (Get-ItemProperty "$cle\shell\open\command" -ErrorAction SilentlyContinue).'(default)'
+if ($calc) { throw "ms-calculator mene encore a $calc" }
 if ('rustcalc' -in $before) {
-    if (Get-AppxPackage $store.rustcalc) { 'Calculatrice de Windows : revenue' } else { 'Calculatrice de Windows : a reprendre dans le Store' }
+    if (Get-AppxPackage $store.rustcalc) {
+        'Calculatrice de Windows : revenue'
+        Start-Process 'ms-calculator:'
+        $fin = (Get-Date).AddSeconds(20)
+        while (-not (Get-Process CalculatorApp, rustcalc -ErrorAction SilentlyContinue) -and (Get-Date) -lt $fin) { Start-Sleep 1 }
+        if (Get-Process rustcalc -ErrorAction SilentlyContinue) { throw 'ms-calculator: ouvre encore RustCalc' }
+        if (-not (Get-Process CalculatorApp -ErrorAction SilentlyContinue)) { throw "ms-calculator: n'ouvre pas la Calculatrice de Windows" }
+        'ms-calculator: ouvre la Calculatrice de Windows'
+    } else { 'Calculatrice de Windows : a reprendre dans le Store' }
 }
 'Essai reussi'
