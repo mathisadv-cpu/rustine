@@ -80,6 +80,10 @@ Get-Process rustcalc | Stop-Process
 
 if ($client -and $refuses) { throw "Formats encore ouverts par une app Windows ou mal declares : $($refuses -join ' ')" }
 
+if ($Apps -eq 'tout') {
+    if (Rustine '--remplacer rustavox,rustyassistant') { throw 'Installation des apps en plus en echec' }
+    'Rustavox et Rusty Assistant : installees'
+}
 if (Rustine '--retablir rustalgia') { throw 'Retablissement de Rustalgia en echec' }
 foreach ($id in 'pngfile', 'jpegfile', 'WMP11.AssocFile.MP4') {
     if ($null -ne (Get-ItemProperty "HKCU:\Software\Classes\$id" -ErrorAction SilentlyContinue).NoOpenWith) { throw "$id est encore ecarte" }

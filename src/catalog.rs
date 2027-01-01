@@ -137,6 +137,12 @@ pub const APPS: &[App] = &[
         role: "Un micro propre pour Discord et les jeux", ..BASE
     },
     App {
+        id: "rustyassistant", name: "Rusty Assistant", repo: "mathisadv-cpu/rusty-assistant", asset: ("Rusty-Assistant-Installation", ".exe"),
+        setup: Setup::Nsis,
+        exes: &[r"%LOCALAPPDATA%\Rusty Assistant\rusty-assistant.exe"], uninstall: "Rusty Assistant",
+        role: "Un robot à qui parler, sans cloud (garde 3 Go de RAM)", ..BASE
+    },
+    App {
         id: "diapason", name: "Diapason", repo: "mathisadv-cpu/diapason", asset: ("Diapason_", "_x64-setup.exe"), setup: Setup::Nsis,
         exes: &[r"%LOCALAPPDATA%\Diapason\diapason.exe"], uninstall: "Diapason",
         role: "Trouve la meilleure IA locale pour ce PC", ..BASE
