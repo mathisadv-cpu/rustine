@@ -2,7 +2,7 @@
 param([string]$Apps = 'tout')
 $ErrorActionPreference = 'Stop'
 if (-not $env:GITHUB_ACTIONS) { throw 'Reserve aux machines jetables de GitHub Actions.' }
-$store = @{ rustcalc = 'Microsoft.WindowsCalculator'; rustsnap = 'Microsoft.ScreenSketch'; rustnote = 'Microsoft.WindowsNotepad'; rustalgia = 'Microsoft.Windows.Photos'; rustral = 'Microsoft.BingWeather' }
+$store = @{ rustcalc = 'Microsoft.WindowsCalculator'; rustsnap = 'Microsoft.ScreenSketch'; rustnote = 'Microsoft.WindowsNotepad'; rustalgia = 'Microsoft.Windows.Photos'; rustral = 'Microsoft.BingWeather'; rustalarme = 'Microsoft.WindowsAlarms' }
 # Attend le programme seul : -Wait attendrait aussi RustSnap, qui reste ouvert en arriere-plan.
 function Lancer([string]$file, [string]$arguments, [int]$seconds, $options = @{}) {
     $p = Start-Process $file $arguments -PassThru @options
@@ -39,7 +39,7 @@ Stop-Process -Id $ouverte.Id
 'Ouvrir Rustine : rien installe, rien retire'
 if (Rustine "--remplacer $Apps --sans-paint") { throw 'Remplacement en echec' }
 
-$done = if ($Apps -eq 'tout') { 'rustcalc', 'rustsnap', 'rustnote', 'rustyfiles', 'argus', 'rustalgia', 'rustral', 'rustique' } else { $Apps -split ',' }
+$done = if ($Apps -eq 'tout') { 'rustcalc', 'rustsnap', 'rustnote', 'rustyfiles', 'argus', 'rustalgia', 'rustral', 'rustalarme', 'rustique' } else { $Apps -split ',' }
 foreach ($id in $done | Where-Object { $_ -in $before }) {
     if (Get-AppxPackage $store[$id]) { throw "$($store[$id]) est encore installee" }
     "$($store[$id]) : retiree"
@@ -49,6 +49,12 @@ if ('rustral' -in $done) {
     if (Get-AppxPackage MicrosoftWindows.Client.WebExperience) { throw 'Les Widgets sont encore installes' }
     if (-not (Get-Process rustral -ErrorAction SilentlyContinue)) { throw 'Rustral ne tourne pas' }
     'Rustral : en route, Widgets et Meteo retires'
+}
+if ('rustalarme' -in $done) {
+    if (-not (Get-Process rustalarme -ErrorAction SilentlyContinue)) { throw 'RustAlarme ne tourne pas' }
+    $horloge = (Get-ItemProperty 'HKCU:\Software\Classes\ms-clock\shell\open\command').'(default)'
+    if ($horloge -notmatch 'rustalarme.exe') { throw "ms-clock mene a $horloge" }
+    'RustAlarme : en route, ms-clock branche'
 }
 # Ce que Windows ouvre vraiment, demande a l'API que l'Explorateur utilise.
 Add-Type 'using System;using System.Text;using System.Runtime.InteropServices;public class Assoc{[DllImport("shlwapi.dll",CharSet=CharSet.Unicode)]static extern int AssocQueryStringW(int f,int s,string a,string e,StringBuilder b,ref int n);public static string Get(string a,int k){int n=600;var b=new StringBuilder(n);return AssocQueryStringW(0,k,a,null,b,ref n)==0?b.ToString():"";}}'

@@ -111,6 +111,13 @@ pub const APPS: &[App] = &[
         packages: &["Microsoft.BingWeather_8wekyb3d8bbwe", "MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy"], ..BASE
     },
     App {
+        id: "rustalarme", name: "RustAlarme", repo: "mathisadv-cpu/rustalarme", asset: ("rustalarme-setup", ".exe"),
+        exes: &[r"%LOCALAPPDATA%\Programs\RustAlarme\rustalarme.exe"],
+        uninstall: "{872143EB-5461-47D5-A408-003BB4FB514A}_is1",
+        role: "Horloge", glyph: "\u{E823}", hook: Some(Hook::Clock),
+        packages: &["Microsoft.WindowsAlarms_8wekyb3d8bbwe"], ..BASE
+    },
+    App {
         id: "multiapp", name: "Multi App", repo: "mathisadv-cpu/multi-app", asset: ("RustMultiApp_", "_x64-setup.exe"),
         setup: Setup::Nsis,
         exes: &[r"%LOCALAPPDATA%\Rust Multi App\multi-app.exe", r"%LOCALAPPDATA%\Multi App\multi-app.exe"], uninstall: "Multi App",

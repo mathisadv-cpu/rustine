@@ -28,6 +28,7 @@ Sur un nouveau PC, lancez `Rustine-Setup.exe` : Rustine s'ouvre, mais n'installe
 | Gestionnaire des tâches | [Argus](https://github.com/Ray-lea/Argus) | À activer dans Argus | non |
 | Photos et Lecteur multimédia | [Rustalgia](https://github.com/mathisadv-cpu/rustalgia) | Photos et vidéos | oui |
 | Météo et Widgets | [Rustral](https://github.com/mathisadv-cpu/rustral) | Barre des tâches, démarrage avec Windows | oui |
+| Horloge | [RustAlarme](https://github.com/mathisadv-cpu/rustalarme) | `ms-clock:`, démarrage avec Windows | oui |
 | Microsoft Edge | [Rustique](https://github.com/mathisadv-cpu/rustique) | Inscription comme navigateur | non |
 
 En plus, sans rien remplacer : [Multi App](https://github.com/mathisadv-cpu/multi-app), [Rust TikTok](https://github.com/mathisadv-cpu/rust-tiktok), [AniRust](https://github.com/mathisadv-cpu/anirust), [Rustoff](https://github.com/mathisadv-cpu/rustoff), [Rustavox](https://github.com/mathisadv-cpu/rustavox), [Rusty Assistant](https://github.com/mathisadv-cpu/rusty-assistant), [Diapason](https://github.com/mathisadv-cpu/diapason), [Filon](https://github.com/mathisadv-cpu/filon) et [Trouvaille](https://github.com/mathisadv-cpu/Trouvaille).
@@ -41,6 +42,7 @@ En plus, sans rien remplacer : [Multi App](https://github.com/mathisadv-cpu/mult
 - Le Lecteur multimédia de Windows est désinstallé avec Photos pour que les vidéos passent à Rustalgia. Il lisait aussi la musique, ce que Rustalgia ne fait pas : prévoyez une autre app, comme VLC.
 - « Rétablir » remet l'app Windows depuis la copie gardée par le système. Si elle n'y est plus, Rustine ouvre sa page dans le Microsoft Store. L'app Rust reste installée.
 - Désinstaller Rustine ne rétablit rien : utilisez « Rétablir » avant.
+- Horloge : les alarmes de Windows ne sont pas reprises, recréez-les dans RustAlarme avant de la remplacer.
 
 ## Ligne de commande
 

@@ -18,6 +18,7 @@ pub enum Hook {
     Media,
     Browser,
     Weather,
+    Clock,
 }
 
 const CLASSES: &str = r"Software\Classes";
@@ -158,8 +159,8 @@ fn unmask(root: &Key) {
 impl Hook {
     pub fn apply(self, exe: &str) -> Result<()> {
         self.apply_in(CURRENT_USER, exe)?;
-        if self == Hook::Weather {
-            // Sans effet si Rustral tourne déjà.
+        if matches!(self, Hook::Weather | Hook::Clock) {
+            // Sans effet si l'app tourne déjà.
             system::open(exe, "--background");
         }
         Ok(())
@@ -229,6 +230,11 @@ impl Hook {
                 mask_rivals(root)
             }
             Hook::Weather => set(root, RUN, "Rustral", &format!("\"{exe}\" --background")),
+            // Une alarme ne sonne que si l'app tourne : elle démarre avec Windows.
+            Hook::Clock => {
+                set(root, RUN, "RustAlarme", &format!("\"{exe}\" --background"))?;
+                protocol(root, "ms-clock", exe)
+            }
             // Argus gère lui-même son branchement.
             Hook::TaskManager => Ok(()),
         }
@@ -248,6 +254,8 @@ impl Hook {
                     && rivals(root).iter().all(|id| masked(root, id))
             }
             Hook::Weather => read(root, RUN, "Rustral").to_lowercase().contains("rustral.exe"),
+            // Le démarrage avec Windows se coupe dans RustAlarme : ce choix n'est pas une panne.
+            Hook::Clock => protocol_is(root, "ms-clock", exe),
             Hook::TaskManager => true,
         }
     }
@@ -304,6 +312,10 @@ impl Hook {
                 unmask(root);
             }
             Hook::Weather => drop_value(RUN, "Rustral"),
+            Hook::Clock => {
+                drop_value(RUN, "RustAlarme");
+                drop_tree(r"Software\Classes\ms-clock");
+            }
             Hook::Browser | Hook::TaskManager => {}
         }
     }
@@ -357,12 +369,13 @@ mod tests {
         let path = format!(r"Software\RustineTest\{}", std::process::id());
         let root = CURRENT_USER.create(&path).unwrap();
         let exe = r"C:\Apps\rustyfiles\rustral.exe";
-        for hook in [Hook::Calculator, Hook::Snip, Hook::Text, Hook::Folders, Hook::Weather] {
+        for hook in [Hook::Calculator, Hook::Snip, Hook::Text, Hook::Folders, Hook::Weather, Hook::Clock] {
             assert!(!hook.applied_in(&root, exe), "{hook:?} avant");
             hook.apply_in(&root, exe).unwrap();
             assert!(hook.applied_in(&root, exe), "{hook:?} posé");
             hook.remove_in(&root);
             assert!(!hook.applied_in(&root, exe), "{hook:?} retiré");
+            assert!(value_names(&root, RUN).is_empty(), "{hook:?} ne démarre plus avec Windows");
         }
         // Un autre gestionnaire de fichiers n'est pas touché.
         verb(&root, FOLDER_OPEN, r#""C:\Autre\fm.exe" "%1""#).unwrap();

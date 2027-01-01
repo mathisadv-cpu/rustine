@@ -144,7 +144,7 @@ fn row(index: usize, app: &'static Entry, state: &State) -> Row {
             }
         }
     }
-    let removable = matches!(app.hook, Some(Hook::Calculator | Hook::Snip | Hook::Text | Hook::Folders));
+    let removable = matches!(app.hook, Some(Hook::Calculator | Hook::Snip | Hook::Text | Hook::Folders | Hook::Clock));
     Row {
         id: app.id.into(),
         name: app.name.into(),
