@@ -15,7 +15,7 @@
 
 </div>
 
-Sur un nouveau PC, lancez `Rustine-Setup.exe` : par défaut, tout est remplacé dès la fin de l'installation. Windows demande une autorisation, pour Argus. L'installateur n'est pas signé, SmartScreen peut donc afficher un avertissement.
+Sur un nouveau PC, lancez `Rustine-Setup.exe` : Rustine s'ouvre, mais n'installe et ne désinstalle rien d'elle-même. Cliquez sur « Tout remplacer », ou sur « Remplacer » en face d'une seule app. Windows demande une autorisation, pour Argus. L'installateur n'est pas signé, SmartScreen peut donc afficher un avertissement.
 
 ## Ce qui est remplacé
 

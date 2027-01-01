@@ -34,7 +34,7 @@ fn main() {
     if !system::claim_instance() {
         return;
     }
-    if let Err(e) = run(has("--auto")) {
+    if let Err(e) = run() {
         eprintln!("Rustine n'a pas pu démarrer : {e}");
         std::process::exit(1);
     }
@@ -208,12 +208,11 @@ fn read_all(state: &Shared) {
 }
 
 /// Relit l'état de Windows, puis demande à GitHub les dernières versions.
-fn refresh(ui: slint::Weak<App>, state: Shared, then: impl FnOnce() + Send + 'static) {
+fn refresh(ui: slint::Weak<App>, state: Shared) {
     thread::spawn(move || {
         read_all(&state);
         state.lock().unwrap().checked = true;
         post(&ui, &state);
-        then();
         thread::scope(|s| {
             for app in APPS {
                 let state = &state;
@@ -259,7 +258,7 @@ fn start(ui: &slint::Weak<App>, state: &Shared, apps: Vec<&'static Entry>, remov
     });
 }
 
-fn run(auto: bool) -> Result<(), slint::PlatformError> {
+fn run() -> Result<(), slint::PlatformError> {
     github::clean();
     let ui = App::new()?;
     ui.set_version(update::CURRENT.into());
@@ -332,7 +331,7 @@ fn run(auto: bool) -> Result<(), slint::PlatformError> {
         move || {
             state.lock().unwrap().checked = false;
             post(&weak, &state);
-            refresh(weak.clone(), state.clone(), || {});
+            refresh(weak.clone(), state.clone());
         }
     });
     ui.on_website(|| system::open(WEBSITE, ""));
@@ -393,14 +392,8 @@ fn run(auto: bool) -> Result<(), slint::PlatformError> {
         }
     });
 
-    refresh(ui.as_weak(), state.clone(), {
-        let (weak, state) = (ui.as_weak(), state.clone());
-        move || {
-            if auto {
-                start(&weak, &state, missing(&state), true);
-            }
-        }
-    });
+    // Au démarrage, Rustine regarde seulement : rien ne s'installe ni ne se retire sans un clic.
+    refresh(ui.as_weak(), state.clone());
     ui.run()?;
     if let Some(ready) = ready.lock().unwrap().take() {
         let _ = ready.install(false);

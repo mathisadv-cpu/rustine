@@ -25,6 +25,18 @@ $exe = "$env:LOCALAPPDATA\Programs\Rustine\rustine.exe"
 
 $before = $store.Keys | Where-Object { Get-AppxPackage $store[$_] }
 "Apps du Store presentes au depart : $($before -join ', ')"
+# Ouvrir Rustine ne doit rien installer ni retirer.
+$rust = { Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall, HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall | ForEach-Object PSChildName | Sort-Object }
+$avant = & $rust
+$ouverte = Start-Process $exe -PassThru
+Start-Sleep 20
+if ($ouverte.HasExited) { throw 'Rustine ne reste pas ouverte' }
+$change = Compare-Object @($avant) @(& $rust)
+if ($change) { throw "Ouvrir Rustine a change les apps installees : $($change.InputObject -join ', ')" }
+foreach ($id in $before) { if (-not (Get-AppxPackage $store[$id])) { throw "Ouvrir Rustine a retire $($store[$id])" } }
+if (Get-CimInstance Win32_Process -Filter "ParentProcessId=$($ouverte.Id)") { throw 'Ouvrir Rustine a lance un autre programme' }
+Stop-Process -Id $ouverte.Id
+'Ouvrir Rustine : rien installe, rien retire'
 if (Rustine "--remplacer $Apps") { throw 'Remplacement en echec' }
 
 $done = if ($Apps -eq 'tout') { 'rustcalc', 'rustsnap', 'rustnote', 'rustyfiles', 'argus', 'rustalgia', 'rustique' } else { $Apps -split ',' }

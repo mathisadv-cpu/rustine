@@ -32,7 +32,6 @@ OutputBaseFilename=Rustine-Setup
 Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 
 [Tasks]
-Name: "auto"; Description: "Tout remplacer dès la fin de l'installation (installe les apps Rust et désinstalle les apps Windows équivalentes)"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [Files]
@@ -45,8 +44,8 @@ Name: "{autoprograms}\Rustine"; Filename: "{app}\rustine.exe"
 Name: "{autodesktop}\Rustine"; Filename: "{app}\rustine.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\rustine.exe"; Parameters: "--auto"; Description: "{cm:LaunchProgram,Rustine}"; Flags: nowait postinstall skipifsilent; Tasks: auto
-Filename: "{app}\rustine.exe"; Description: "{cm:LaunchProgram,Rustine}"; Flags: nowait postinstall skipifsilent; Tasks: not auto
+; Rustine s'ouvre sans rien installer : seuls ses boutons remplacent une app.
+Filename: "{app}\rustine.exe"; Description: "{cm:LaunchProgram,Rustine}"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\rustine.exe"; Flags: nowait; Check: Relaunch
 
 [UninstallDelete]

@@ -292,6 +292,7 @@ export component App inherits Window {
                 Text {
                     text: root.message != "" ? root.message
                         : root.placed + " sur " + root.total + " en place."
+                        + (root.placed < root.total ? " Rien ne change sans votre clic : tout d'un coup ici, ou une app à la fois dans la liste." : "")
                         + (root.prompts > 0 ? " Windows demandera " + root.prompts + (root.prompts > 1 ? " autorisations." : " autorisation.") : "");
                     color: Theme.on-rubber; wrap: word-wrap; font-size: 14px;
                 }
